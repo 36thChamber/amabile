@@ -22,6 +22,7 @@ O build copia `index.html`, `menu.css`, `menu.js`, `catalog.mjs` e as imagens ut
 
 - `cardapio/catalog.mjs`: nomes, descrições, sabores, preços em centavos e WhatsApp comercial. Edite este arquivo para atualizar as ofertas.
 - `cardapio/index.html` e `cardapio/menu.css`: estrutura e identidade visual do cardápio.
+  O bloco de encomendas usa colunas para alinhar ícone, texto e contato no computador; no celular, o contato fica abaixo, alinhado ao texto.
 - `cardapio/menu.js`: busca, categorias, detalhes de produto, quantidades, sacola e mensagem do pedido.
 - `scripts/build-menu.mjs`: empacotamento estático sem dependências.
 - `scripts/serve-menu.mjs`: servidor de prévia local.
