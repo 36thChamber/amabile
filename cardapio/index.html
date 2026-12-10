@@ -10,9 +10,11 @@
   <meta property="og:type" content="website">
   <title>Amabile • Cardápio de doces artesanais</title>
   <link rel="icon" href="../assets/images/logo-amabile.jpg">
-  <link rel="preload" href="../assets/images/doces-artesanais.jpg" as="image">
+  <link rel="preload" href="../assets/images/album-126.jpg" as="image">
   <link rel="stylesheet" href="menu.css">
+  <link rel="stylesheet" href="gallery.css">
   <script src="menu.js" type="module"></script>
+  <script src="gallery.js" type="module"></script>
 </head>
 <body>
   <a class="skip-link" href="#cardapio">Pular para o cardápio</a>
@@ -41,7 +43,7 @@
           <a class="hero-cta" href="#cardapio">Escolha seu doce <span data-icon="heart"></span></a>
         </div>
         <div class="hero-image">
-          <img src="../assets/images/doces-artesanais.jpg" alt="Caixa de brownies artesanais preparados pela Amabile" fetchpriority="high" width="1012" height="1800">
+          <img src="../assets/images/album-126.jpg" alt="Brownie artesanal da Amabile com pedaços de chocolate servido no prato" fetchpriority="high" width="540" height="720">
           <div class="hero-stamp"><span data-icon="heart"></span><span>um doce<br><em>carinho.</em></span></div>
         </div>
       </section>
@@ -77,6 +79,18 @@
         </aside>
       </div>
 
+      <section class="photo-gallery" id="galeria" role="region" aria-roledescription="carrossel" aria-labelledby="gallery-title" hidden>
+        <div class="gallery-heading">
+          <div><p class="section-kicker">FEITO POR AQUI</p><h2 class="section-title" id="gallery-title">Um pouco mais de Amabile</h2><p class="gallery-intro">Doces, detalhes e carinho em cada preparo.</p></div>
+          <div class="gallery-controls" role="group" aria-label="Navegar pelas fotos">
+            <span class="gallery-range" id="gallery-range"></span>
+            <div class="gallery-control-buttons"><button type="button" id="gallery-previous" aria-controls="gallery-track">Anterior</button><button type="button" id="gallery-next" aria-controls="gallery-track">Próxima</button></div>
+          </div>
+        </div>
+        <ul class="gallery-track" id="gallery-track" tabindex="0" aria-label="Fotos da produção Amabile. Use as teclas de direção para navegar."></ul>
+        <p class="sr-only" id="gallery-announcement" aria-live="polite" aria-atomic="true"></p>
+      </section>
+
       <section class="how-to" id="como-pedir" aria-labelledby="how-title">
         <p class="section-kicker">DO SEU JEITINHO</p><h2 class="section-title" id="how-title">Um pedido, muito carinho.</h2>
         <div class="how-grid">
@@ -101,6 +115,12 @@
       <p class="dialog-error" id="dialog-error" role="alert" hidden></p>
       <div class="dialog-actions"><div class="stepper"><button type="button" id="quantity-minus" aria-label="Diminuir quantidade">−</button><output id="dialog-quantity" aria-live="polite">1</output><button type="button" id="quantity-plus" aria-label="Aumentar quantidade">+</button></div><button class="dialog-add" type="submit">Adicionar <strong id="dialog-total"></strong></button></div>
     </form>
+  </dialog>
+  <dialog id="gallery-dialog" class="gallery-dialog" aria-labelledby="gallery-dialog-title" aria-describedby="gallery-dialog-caption">
+    <h2 class="sr-only" id="gallery-dialog-title">Foto da produção Amabile</h2>
+    <button class="gallery-dialog-close" id="gallery-dialog-close" type="button">Fechar</button>
+    <figure class="gallery-dialog-figure"><img id="gallery-dialog-image" alt="" width="1200" height="1600"><figcaption id="gallery-dialog-caption"></figcaption></figure>
+    <div class="gallery-dialog-controls"><button id="gallery-dialog-previous" type="button" aria-label="Ver foto anterior">Anterior</button><span id="gallery-dialog-range" aria-live="polite" aria-atomic="true"></span><button id="gallery-dialog-next" type="button" aria-label="Ver próxima foto">Próxima</button></div>
   </dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <noscript><p class="container">Ative o JavaScript para montar a sacola ou <a href="https://wa.me/5551999596080">consulte o cardápio pelo WhatsApp</a>.</p></noscript>
