@@ -16,9 +16,8 @@ export const products = [
   brownie('brownie-pistache','Brownie de pistache','O sabor do chocolate encontra o toque especial do pistache.',menuPhotoFiles.pistache),
   brownie('brownie-red-velvet','Brownie red velvet','Massa red velvet com baunilha e creme de cream cheese.',menuPhotoFiles.redVelvet),
   brownie('brownie-nutella','Brownie de Nutella','A massa de brownie artesanal com o sabor de Nutella.',menuPhotoFiles.nutella),
-  // AI-assisted treatment of the original Amabile photo. Show the whole sweet,
-  // keeping the original source intact and disclosing treatment in the details.
-  {id:'brigadeiro-tradicional',name:'Brigadeiros tradicionais',description:'Os sabores que abraçam. Escolha o seu favorito e o tamanho da caixa.',category:'brigadeiros',price:12000,unit:'caixa com 50',image:'brigadeiro-chocolate-v2.png',imageFit:'contain',imageLabel:'Brigadeiro tradicional de chocolate com granulado em forminha branca',imageNote:'Imagem da Amabile com tratamento por IA. A apresentação pode variar.',flavours:traditional,sizes:[{label:'50 unidades',price:12000},{label:'100 unidades',price:24000}]},
+  // The owner selected the original assorted-box photo previously used for gourmet.
+  {id:'brigadeiro-tradicional',name:'Brigadeiros tradicionais',description:'Os sabores que abraçam. Escolha o seu favorito e o tamanho da caixa.',category:'brigadeiros',price:12000,unit:'caixa com 50',image:'brigadeiros.jpg',flavours:traditional,sizes:[{label:'50 unidades',price:12000},{label:'100 unidades',price:24000}]},
   {id:'brigadeiro-gourmet',name:'Brigadeiros gourmet',description:'Sabores especiais para presentear, celebrar ou deixar a mesa ainda mais gostosa.',category:'brigadeiros',price:18000,unit:'caixa com 50',image:'brigadeiros.jpg',flavours:gourmet,sizes:[{label:'50 unidades',price:18000},{label:'100 unidades',price:36000}],featured:true,tag:'Para celebrar'},
   {id:'bombom-morango',name:'Bombom de morango',description:'Um morango envolvido em doçura. Um carinho em forma de bombom.',category:'bombons',price:1000,unit:'unidade',image:'bombons-morango.jpg',featured:true,tag:'Doce encontro'},
   {id:'bomba-ninho',name:'Bomba de Ninho com Nutella',description:'Uma combinação de Ninho e Nutella para quem adora um doce caprichado.',category:'bombons',price:2200,unit:'unidade',image:null}
