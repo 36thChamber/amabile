@@ -8,3 +8,7 @@ Thumbs.db
 
 # Originais locais em HEIC e vídeo; o site publica apenas as cópias otimizadas
 assets/images/Artur/
+
+# Generated menu deployment and checkout-local Sites runtime state
+dist/
+.sites/

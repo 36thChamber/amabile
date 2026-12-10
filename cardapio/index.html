@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#a91c24">
+  <meta name="description" content="Escolha seus brownies, brigadeiros e bombons da Amabile Doces Artesanais, em Porto Alegre. Monte sua sacola e combine seu pedido pelo WhatsApp.">
+  <meta property="og:title" content="Amabile • Cardápio de doces artesanais">
+  <meta property="og:description" content="Um doce carinho em cada escolha. Conheça o cardápio da Amabile e monte seu pedido.">
+  <meta property="og:type" content="website">
+  <title>Amabile • Cardápio de doces artesanais</title>
+  <link rel="icon" href="../assets/images/logo-amabile.jpg">
+  <link rel="preload" href="../assets/images/doces-artesanais.jpg" as="image">
+  <link rel="stylesheet" href="menu.css">
+  <script src="menu.js" type="module"></script>
+</head>
+<body>
+  <a class="skip-link" href="#cardapio">Pular para o cardápio</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#inicio" aria-label="Amabile, início">
+        <img src="../assets/images/logo-amabile.jpg" width="56" height="56" alt="Esquilinha confeiteira da Amabile">
+        <span><strong>Amabile</strong><small>DOCES ARTESANAIS</small></span>
+      </a>
+      <nav class="header-nav" aria-label="Navegação principal">
+        <a class="active" href="#cardapio">Cardápio</a>
+        <a href="#como-pedir">Como pedir</a>
+        <a href="https://www.instagram.com/amabilepoa/" target="_blank" rel="noopener noreferrer">@amabilepoa</a>
+      </nav>
+      <button class="bag-button" data-open-cart aria-label="Abrir sacola, 0 itens"><span data-icon="bag"></span><span class="bag-label">Sua sacola</span><span class="count-badge" data-cart-count>0</span></button>
+    </div>
+  </header>
+
+  <main id="inicio">
+    <div class="container">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <p class="eyebrow">FEITO À MÃO. FEITO COM CARINHO.</p>
+          <h1 id="hero-title">Adoce os pequenos<br><em>grandes momentos.</em></h1>
+          <p class="hero-description">Um brownie no meio da tarde. Um docinho para celebrar.<br>Tem sempre um motivo para escolher Amabile.</p>
+          <a class="hero-cta" href="#cardapio">Escolha seu doce <span data-icon="heart"></span></a>
+        </div>
+        <div class="hero-image">
+          <img src="../assets/images/doces-artesanais.jpg" alt="Caixa de brownies artesanais preparados pela Amabile" fetchpriority="high" width="1012" height="1800">
+          <div class="hero-stamp"><span data-icon="heart"></span><span>um doce<br><em>carinho.</em></span></div>
+        </div>
+      </section>
+      <div class="store-strip" aria-label="Informações da Amabile">
+        <div class="store-detail"><span data-icon="pin"></span><span>Porto Alegre · RS</span></div>
+        <div class="store-detail"><span data-icon="heart"></span><span>Produção artesanal</span></div>
+        <a class="quiet-link" href="https://wa.me/5551999596080?text=Oi%2C%20Amabile!%20Gostaria%20de%20consultar%20a%20disponibilidade%20dos%20doces." target="_blank" rel="noopener noreferrer"><span data-icon="chat"></span>Consultar disponibilidade</a>
+      </div>
+
+      <div class="menu-layout" id="cardapio">
+        <div class="catalog">
+          <div class="menu-heading"><div><p class="section-kicker">ESCOLHA SEU MOMENTO DOCE</p><h2 class="section-title">Nosso cardápio</h2></div><span class="menu-flourish" aria-hidden="true">♡</span></div>
+          <label class="search-box"><span data-icon="search"></span><input id="menu-search" type="search" placeholder="Qual doce você procura?" aria-label="Buscar no cardápio" autocomplete="off"><kbd aria-hidden="true">/</kbd></label>
+          <nav class="category-nav" aria-label="Categorias do cardápio">
+            <button class="active" data-category="todos" aria-pressed="true">Todos os doces</button>
+            <button data-category="brownies" aria-pressed="false">Brownies</button>
+            <button data-category="brigadeiros" aria-pressed="false">Brigadeiros</button>
+            <button data-category="bombons" aria-pressed="false">Bombons & delícias</button>
+          </nav>
+          <div id="menu-results"></div>
+          <div class="enquiry-banner"><span data-icon="gift"></span><div><h3>Tem uma ocasião especial?</h3><p>Consulte também tortas, cookies e encomendas personalizadas.</p></div><a href="https://wa.me/5551999596080?text=Oi%2C%20Amabile!%20Quero%20conversar%20sobre%20uma%20encomenda%20especial." target="_blank" rel="noopener noreferrer">Vamos conversar</a></div>
+        </div>
+
+        <aside class="cart-panel" id="sacola" aria-labelledby="cart-title">
+          <div class="cart-heading"><h2 id="cart-title"><span data-icon="bag"></span>Sua sacola <span data-cart-count>0</span></h2><button class="cart-close" data-close-cart aria-label="Fechar sacola"><span data-icon="close"></span></button></div>
+          <div id="cart-content"></div>
+          <div id="cart-footer" hidden>
+            <div class="cart-summary"><div class="summary-row"><span>Subtotal dos produtos</span><strong id="cart-total">R$ 0,00</strong></div><p>Entrega ou retirada a combinar.</p></div>
+            <label class="cart-note" for="order-note">Algum pedido especial?<textarea id="order-note" maxlength="500" rows="2" placeholder="Data desejada ou outra observação"></textarea></label>
+            <a id="checkout" class="checkout-button" href="#" target="_blank" rel="noopener noreferrer"><span data-icon="chat"></span>Continuar no WhatsApp</a>
+            <p class="cart-disclaimer">Você revisa a mensagem antes de enviar. Disponibilidade, prazo, entrega e pagamento são confirmados pela Amabile.</p>
+          </div>
+        </aside>
+      </div>
+
+      <section class="how-to" id="como-pedir" aria-labelledby="how-title">
+        <p class="section-kicker">DO SEU JEITINHO</p><h2 class="section-title" id="how-title">Um pedido, muito carinho.</h2>
+        <div class="how-grid">
+          <div class="how-step"><span class="step-icon" data-icon="heart"></span><div><h3>Escolha seus favoritos</h3><p>Encontre seu doce e selecione o sabor ou o tamanho da caixa.</p></div></div>
+          <div class="how-step"><span class="step-icon" data-icon="bag"></span><div><h3>Monte sua sacola</h3><p>Ajuste as quantidades e deixe suas observações.</p></div></div>
+          <div class="how-step"><span class="step-icon" data-icon="chat"></span><div><h3>Combine com a Amabile</h3><p>Envie o pedido pelo WhatsApp e confirme os detalhes.</p></div></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer"><div class="container footer-inner"><div class="footer-brand"><strong>Amabile</strong><span>Doces artesanais, memórias especiais.</span></div><div class="footer-links"><span>Feito com carinho em Porto Alegre.</span><a href="https://www.instagram.com/amabilepoa/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="https://wa.me/5551999596080" target="_blank" rel="noopener noreferrer">WhatsApp</a></div></div></footer>
+  <button class="mobile-cart-bar" data-open-cart hidden><span><span data-icon="bag"></span>Ver sacola <span data-cart-count>0</span></span><strong id="mobile-total">R$ 0,00</strong></button>
+
+  <dialog id="product-dialog" class="product-dialog" aria-labelledby="dialog-title">
+    <button class="dialog-close" aria-label="Fechar detalhes do doce"><span data-icon="close"></span></button>
+    <div id="dialog-photo" class="dialog-photo"></div>
+    <form id="product-form" class="dialog-content">
+      <p class="dialog-eyebrow" id="dialog-category"></p><h2 id="dialog-title"></h2><p id="dialog-description"></p><p class="dialog-price" id="dialog-price"></p>
+      <div id="dialog-options"></div>
+      <label class="dialog-note" for="item-note">Observações <span>(opcional)</span><textarea id="item-note" rows="2" maxlength="300" placeholder="Conte como podemos deixar seu pedido especial"></textarea></label>
+      <p class="dialog-error" id="dialog-error" role="alert" hidden></p>
+      <div class="dialog-actions"><div class="stepper"><button type="button" id="quantity-minus" aria-label="Diminuir quantidade">−</button><output id="dialog-quantity" aria-live="polite">1</output><button type="button" id="quantity-plus" aria-label="Aumentar quantidade">+</button></div><button class="dialog-add" type="submit">Adicionar <strong id="dialog-total"></strong></button></div>
+    </form>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <noscript><p class="container">Ative o JavaScript para montar a sacola ou <a href="https://wa.me/5551999596080">consulte o cardápio pelo WhatsApp</a>.</p></noscript>
+</body>
+</html>
