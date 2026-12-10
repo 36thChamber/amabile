@@ -4,45 +4,42 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { access, readFile } from 'node:fs/promises';
+import { access, readFile, readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { products } from '../cardapio/catalog.mjs';
-import { approvedPhotoFiles, menuPhotoFiles, galleryPhotos } from '../cardapio/gallery.mjs';
+import { menuPhotoFiles } from '../cardapio/photos.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const sourceImages = path.join(root, 'assets', 'images');
 const deployedImages = path.join(root, 'dist', 'assets', 'images');
 const excludedFiles = ['album-001.jpg', 'album-038.jpg', 'album-068.jpg', 'album-123.jpg'];
 
-test('the reviewed album is partitioned between menu photos and the remaining gallery', () => {
-  const approved = new Set(approvedPhotoFiles);
-  const selected = new Set(Object.values(menuPhotoFiles));
-  const gallery = new Set(galleryPhotos.map(photo => photo.file));
-  assert.equal(approved.size, 122, 'Only the 122 reviewed photos may be published.');
-  assert.equal(approvedPhotoFiles.length, approved.size, 'Approved files must be unique.');
-  assert.equal(selected.size, 6, 'The cover reuses one of the six menu photos.');
-  assert.equal(gallery.size, 116, 'The remaining reviewed photos belong to the gallery.');
-  assert.equal(galleryPhotos.length, gallery.size, 'The gallery must not repeat photos.');
-  for (const file of selected) assert.equal(gallery.has(file), false, `Menu photo repeated in gallery: ${file}`);
-  assert.deepEqual(new Set([...selected, ...gallery]), approved);
-  for (const file of approved) assert.match(file, /^album-\d{3}\.jpg$/, 'Public filenames must be local, neutral basenames.');
-  for (const file of excludedFiles) assert.equal(approved.has(file), false, `Excluded photo approved: ${file}`);
-});
-
-test('all menu, cover and gallery images exist in the source and deployable build', async () => {
+async function referencedImages() {
   const referenced = new Set([
     ...products.map(product => product.image).filter(Boolean),
-    ...Object.values(menuPhotoFiles),
-    ...galleryPhotos.map(photo => photo.file)
+    ...Object.values(menuPhotoFiles)
   ]);
   // Include static assets such as the logo and cover, not just dynamic products.
   const html = await readFile(path.join(root, 'cardapio', 'index.html'), 'utf8');
   for (const match of html.matchAll(/\.\.\/assets\/images\/([^"'\s<>]+)/g)) referenced.add(match[1]);
+  return referenced;
+}
+
+test('all menu and cover images exist in the source and deployable build', async () => {
+  const referenced = await referencedImages();
   await Promise.all([...referenced].flatMap(file => [sourceImages, deployedImages].map(async directory => {
     assert.equal(path.basename(file), file, `An image reference leaves its public directory: ${file}`);
     await assert.doesNotReject(access(path.join(directory, file)), `Missing image: ${path.basename(directory)}/${file}`);
   })));
+});
+
+test('unused album photos are omitted from the deployable build', async () => {
+  const referenced = await referencedImages();
+  const deployed = await readdir(deployedImages);
+  for (const file of deployed.filter(file => /^album-\d{3}\.jpg$/.test(file))) {
+    assert.ok(referenced.has(file), `Unused album photo remains in the build: ${file}`);
+  }
 });
 
 test('the four rejected photos are absent from both public assets and the distribution', async () => {
@@ -74,7 +71,8 @@ function assertStrippedJpeg(bytes, file) {
 }
 
 test('published album JPEGs have no EXIF, XMP or IPTC metadata segments', async () => {
-  await Promise.all(approvedPhotoFiles.map(async file => {
+  const referenced = await referencedImages();
+  await Promise.all([...referenced].filter(file => /^album-\d{3}\.jpg$/.test(file)).map(async file => {
     const bytes = await readFile(path.join(deployedImages, file));
     assertStrippedJpeg(bytes, file);
   }));

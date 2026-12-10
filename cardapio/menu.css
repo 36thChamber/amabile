@@ -120,6 +120,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .product-card .price { font-size: 15px; }
 .product-thumb { position: relative; width: 96px; min-width: 96px; height: 108px; align-self: center; border-radius: 8px; overflow: hidden; background: var(--pale); }
 .product-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.product-closeup { display: block; width: 100%; height: 100%; overflow: hidden; }
 .product-thumb .add-button { position: absolute; bottom: 5px; right: 5px; width: 28px; height: 28px; border: 2px solid white; box-shadow: 0 2px 5px #48192022; }
 .product-thumb .image-note { left: 4px; right: 4px; bottom: 37px; text-align: center; font-size: 9px; padding: 3px; }
 .no-photo { display: flex; align-items: center; justify-content: center; color: #b35c67; background: var(--pale); }

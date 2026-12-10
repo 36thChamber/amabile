@@ -2,7 +2,7 @@
 
 Landing page estática para apresentar os produtos e os canais de contato da Amabile Doces Artesanais.
 
-O cardápio em `cardapio/` reúne brownies, brigadeiros e bombons com busca por sabor, categorias, seleção de caixa e uma sacola editável. Uma galeria reúne as outras fotos aprovadas da produção. A página institucional permanece na raiz e inclui um link para o cardápio.
+O cardápio em `cardapio/` reúne brownies, brigadeiros e bombons com busca por sabor, categorias, seleção de caixa e uma sacola editável. A página institucional permanece na raiz e inclui um link para o cardápio.
 
 ## Cardápio: executar e verificar
 
@@ -16,7 +16,7 @@ node scripts/serve-menu.mjs
 
 A prévia estará em `http://127.0.0.1:4173`. Encerre o servidor com Ctrl+C. Ele serve somente `dist/`, na interface local, e valida os caminhos solicitados para impedir acesso a arquivos fora dessa pasta.
 
-O build copia a página, os estilos e módulos do cardápio e da galeria, além das imagens utilizadas, para `dist/`. Ajusta os caminhos das imagens para hospedar o cardápio na raiz, sem modificar os arquivos de origem. A pasta gerada não é versionada; pode ser recriada a qualquer momento. A configuração de hospedagem está em `.openai/hosting.json`.
+O build prepara em `dist/` a página, os estilos, os módulos do cardápio e somente as imagens utilizadas. Ajusta os caminhos das imagens para hospedar o cardápio na raiz, sem modificar os arquivos de origem. A pasta gerada não é versionada; pode ser recriada a qualquer momento. A configuração de hospedagem está em `.openai/hosting.json`.
 
 ## Dados e manutenção do cardápio
 
@@ -24,8 +24,7 @@ O build copia a página, os estilos e módulos do cardápio e da galeria, além 
 - `cardapio/index.html` e `cardapio/menu.css`: estrutura e identidade visual do cardápio.
   O bloco de encomendas usa colunas para alinhar ícone, texto e contato no computador; no celular, o contato fica abaixo, alinhado ao texto.
 - `cardapio/menu.js`: busca, categorias, detalhes de produto, quantidades, sacola e mensagem do pedido.
-- `cardapio/gallery.mjs`: seleção aprovada de fotos, imagens de cada brownie e legendas da galeria.
-- `cardapio/gallery.js` e `cardapio/gallery.css`: carrossel manual, navegação por toque e teclado e ampliação da foto inteira, sem reprodução automática.
+- `cardapio/photos.mjs`: imagens selecionadas para os brownies e a capa.
 - `scripts/build-menu.mjs`: empacotamento estático sem dependências.
 - `scripts/serve-menu.mjs`: servidor de prévia local.
 - `tests/menu.test.mjs`: preços reais, opções, totais, restauração segura da sacola e conteúdo da mensagem.
@@ -37,11 +36,11 @@ A organização em categorias, busca e carrinho se inspira no cardápio [Aurora 
 
 Não foram inventados peso, estoque, prazo de produção, horários, pedido mínimo ou taxa de entrega. O subtotal considera apenas os produtos. Disponibilidade, entrega ou retirada e pagamento são combinados com a Amabile.
 
-## Fotos do álbum e galeria
+## Fotos do cardápio
 
-As fotos foram fornecidas pelo proprietário para uso no cardápio. A revisão encontrou **126 imagens únicas**: seis foram selecionadas para ilustrar os sabores de brownie e **116 ficaram na galeria**. A capa reutiliza uma das seis fotos selecionadas. Quatro imagens não foram aproveitadas por conterem pessoa, interface, promoção antiga ou conversa privada. Os vídeos do álbum não fazem parte desta galeria de fotos.
+As fotos foram fornecidas pelo proprietário para uso no cardápio. A revisão encontrou **126 imagens únicas**, das quais seis ilustram os sabores de brownie. A capa reutiliza uma dessas fotos. Nos brigadeiros tradicionais, um enquadramento SVG destaca um único brigadeiro de chocolate da fotografia original da Amabile, preservando o arquivo de origem. O carrossel foi retirado a pedido do proprietário.
 
-O manifesto `cardapio/gallery.mjs` lista somente os nomes locais aprovados. As imagens `album-001.jpg`, `album-038.jpg`, `album-068.jpg` e `album-123.jpg` não são publicadas. Links de compartilhamento, chaves de acesso ao álbum, caminhos pessoais e arquivos de revisão não são incluídos no site.
+O manifesto `cardapio/photos.mjs` lista os nomes locais usados pelos brownies e pela capa; as demais imagens de produtos estão em `cardapio/catalog.mjs`. As outras fotos aprovadas permanecem versionadas como arquivo no repositório, e o build inclui somente as imagens referenciadas pelo cardápio. As imagens `album-001.jpg`, `album-038.jpg`, `album-068.jpg` e `album-123.jpg` não são publicadas, por conterem pessoa, interface, promoção antiga ou conversa privada. Links de compartilhamento, chaves de acesso ao álbum, caminhos pessoais e arquivos de revisão não são incluídos no site.
 
 Os originais são preservados localmente, fora do repositório. O site recebe cópias JPEG com a composição completa e a proporção original. O script `scripts/export-menu-photos.ps1` desenha cada seleção em um novo bitmap para remover os metadados de origem, incluindo EXIF, antes da publicação; não modifica os originais e não amplia as imagens exportadas pelo navegador.
 
@@ -81,7 +80,7 @@ Depois acesse `http://localhost:8080`.
 
 - `index.html`: conteúdo e estrutura da página
 - `styles.css`: identidade visual e responsividade
-- `script.js`: menu, animações, galeria e links personalizados para o WhatsApp
+- `script.js`: menu, animações e links personalizados para o WhatsApp
 - `assets/images/`: logo e fotos selecionadas dos produtos
 
 O site institucional e o cardápio são estáticos, sem dependências de pacotes. A landing e o caminho `cardapio/` podem ser servidos diretamente por GitHub Pages, Cloudflare Pages ou Netlify. O build acima gera uma distribuição independente do cardápio para a hospedagem Sites.
