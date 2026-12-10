@@ -23,13 +23,7 @@ try {cart=restoreCart(JSON.parse(localStorage.getItem('amabile-bag-v1')||'[]'));
 let selectedCategory='todos',activeProduct=null,selectedSize=0,selectedFlavour='',quantity=1,toastTimer;
 function imageMarkup(p,cls='') {
   if(!p.image)return `<div class="no-photo ${cls}" aria-label="Ninho com Nutella"><span>${icon('heart')}</span><em>Ninho<br>& Nutella</em></div>`;
-  // A viewBox isolates a real chocolate brigadeiro without changing the source
-  // photograph. The same framing is used in the card and product details.
-  if(p.imageFrame){
-    const [x,y,width,height]=p.imageFrame;
-    return `<svg class="product-closeup ${cls}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeHTML(p.imageLabel||p.name)}"><svg width="${width}" height="${height}" viewBox="${x} ${y} ${width} ${height}" overflow="hidden"><image href="../assets/images/${p.image}" width="1800" height="1800" /></svg></svg>`;
-  }
-  return `<img class="${cls}" src="../assets/images/${p.image}" alt="${escapeHTML(p.name)}" loading="lazy" width="400" height="400">`;
+  return `<img class="${p.imageFit==='contain'?'photo-contained ':''}${cls}" src="../assets/images/${p.image}" alt="${escapeHTML(p.imageLabel||p.name)}" loading="lazy" width="400" height="400">`;
 }
 function card(p,featured=false){
   return featured?`<article class="featured-card"><button class="product-image" data-product="${p.id}" aria-label="Ver ${escapeHTML(p.name)}">${imageMarkup(p)}<span class="product-tag">${p.tag}</span></button><div class="product-body"><h3 class="product-name"><button data-product="${p.id}">${p.name}</button></h3><p class="product-description">${p.unit==='unidade'?'Unidade':p.unit}</p><div class="product-bottom"><span class="price">${p.sizes?'<small>A partir de </small>':''}${formatMoney(p.price)}</span><button class="add-button" data-product="${p.id}" aria-label="Adicionar ${escapeHTML(p.name)}">${icon('plus')}</button></div></div></article>`:
@@ -58,7 +52,8 @@ function openProduct(id){
   selectedSize=0;selectedFlavour=activeProduct.flavours?.[0]||'';quantity=1;
   $('#dialog-title').textContent=activeProduct.name;$('#dialog-description').textContent=activeProduct.description;
   $('#dialog-category').textContent=categories[activeProduct.category];$('#dialog-photo').innerHTML=imageMarkup(activeProduct);
-  if(activeProduct.image)$('#dialog-photo').insertAdjacentHTML('beforeend','<span class="image-note">Foto da produção Amabile. A apresentação pode variar.</span>');
+  $('#dialog-photo').classList.toggle('has-contained-photo',activeProduct.imageFit==='contain');
+  if(activeProduct.image)$('#dialog-photo').insertAdjacentHTML('beforeend',`<span class="image-note">${escapeHTML(activeProduct.imageNote||'Foto da produção Amabile. A apresentação pode variar.')}</span>`);
   $('#item-note').value='';$('#dialog-error').hidden=true;
   $('#dialog-options').innerHTML=(activeProduct.sizes?`<fieldset><legend class="field-label">Escolha sua caixa</legend><div class="option-grid">${activeProduct.sizes.map((s,i)=>`<button class="option-button" type="button" data-size="${i}" aria-pressed="${i===0}">${s.label}<small>${formatMoney(s.price)}</small></button>`).join('')}</div></fieldset>`:'')+(activeProduct.flavours?`<fieldset><legend class="field-label">Escolha o sabor</legend><div class="option-grid flavours">${activeProduct.flavours.map((f,i)=>`<button class="option-button" type="button" data-flavour="${escapeHTML(f)}" aria-pressed="${i===0}">${f}</button>`).join('')}</div><p class="option-help">Quer combinar sabores? Deixe uma observação para confirmar com a Amabile.</p></fieldset>`:'');
   updateDialog();$('#product-dialog').showModal();document.body.classList.add('dialog-open');

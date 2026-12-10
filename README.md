@@ -38,7 +38,7 @@ Não foram inventados peso, estoque, prazo de produção, horários, pedido mín
 
 ## Fotos do cardápio
 
-As fotos foram fornecidas pelo proprietário para uso no cardápio. A revisão encontrou **126 imagens únicas**, das quais seis ilustram os sabores de brownie. A capa reutiliza uma dessas fotos. Nos brigadeiros tradicionais, um enquadramento SVG destaca um único brigadeiro de chocolate da fotografia original da Amabile, preservando o arquivo de origem. O carrossel foi retirado a pedido do proprietário.
+As fotos foram fornecidas pelo proprietário para uso no cardápio. A revisão encontrou **126 imagens únicas**, das quais seis ilustram os sabores de brownie. A capa reutiliza uma dessas fotos. Nos brigadeiros tradicionais, `brigadeiro-chocolate-v2.png` é uma imagem ilustrativa editada com a ferramenta Imagegen integrada a partir da fotografia original `brigadeiros.jpg`, que foi preservada. O tratamento melhora nitidez, iluminação e composição de um brigadeiro inteiro; a indicação de tratamento por IA aparece nos detalhes do produto. O prompt final está em `docs/image-prompts/brigadeiro-tradicional-v2.txt`. O carrossel foi retirado a pedido do proprietário.
 
 O manifesto `cardapio/photos.mjs` lista os nomes locais usados pelos brownies e pela capa; as demais imagens de produtos estão em `cardapio/catalog.mjs`. As outras fotos aprovadas permanecem versionadas como arquivo no repositório, e o build inclui somente as imagens referenciadas pelo cardápio. As imagens `album-001.jpg`, `album-038.jpg`, `album-068.jpg` e `album-123.jpg` não são publicadas, por conterem pessoa, interface, promoção antiga ou conversa privada. Links de compartilhamento, chaves de acesso ao álbum, caminhos pessoais e arquivos de revisão não são incluídos no site.
 

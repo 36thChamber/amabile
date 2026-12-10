@@ -1,0 +1,15 @@
+Brigadeiro tradicional — versão 2
+Ferramenta: Imagegen integrada (edição a partir de referência; sem API/CLI).
+Referência: assets/images/brigadeiros.jpg (fotografia original da Amabile, preservada).
+Saída: assets/images/brigadeiro-chocolate-v2.png.
+Uso: cardápio e detalhes dos brigadeiros tradicionais.
+
+Prompt final:
+Use case: precise-object-edit.
+Asset type: square product photograph for the Amabile sweets menu.
+Input image: edit target and product reference, the original Amabile photo of assorted brigadeiros.
+Primary request: isolate ONE traditional chocolate brigadeiro from the rows covered with plain cylindrical chocolate sprinkles. Present the entire single brigadeiro in its white fluted paper cup on a simple, softly lit warm off-white tabletop, with a subtle natural contact shadow.
+Keep the recognizable round handmade shape, cocoa-brown color, dense coating of the same simple chocolate sprinkles, realistic scale and appetizing real-food texture. Improve clarity and lighting without adding toppings or changing the sweet's type.
+Composition: professional but natural food photography, three-quarter view slightly from above, centered; full sweet and cup visible with generous breathing room on all sides. The sweet should occupy about 55 percent of the square width so it stays whole in a small menu thumbnail. Soft window light, natural contrast, crisp focus on the whole sweet, understated pale warm background with no distracting props.
+Remove the assorted box, all other sweets, hands, labels and packaging. No nuts, white sprinkles, pearl toppings, filling, melted drizzles, decorations, text, logos, watermark, illustration or plastic/CGI appearance. Only one chocolate brigadeiro.
+

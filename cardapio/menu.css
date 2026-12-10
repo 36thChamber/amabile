@@ -120,7 +120,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .product-card .price { font-size: 15px; }
 .product-thumb { position: relative; width: 96px; min-width: 96px; height: 108px; align-self: center; border-radius: 8px; overflow: hidden; background: var(--pale); }
 .product-thumb img { width: 100%; height: 100%; object-fit: cover; }
-.product-closeup { display: block; width: 100%; height: 100%; overflow: hidden; }
+.product-thumb img.photo-contained { object-fit: contain; background: #f8e9db; }
 .product-thumb .add-button { position: absolute; bottom: 5px; right: 5px; width: 28px; height: 28px; border: 2px solid white; box-shadow: 0 2px 5px #48192022; }
 .product-thumb .image-note { left: 4px; right: 4px; bottom: 37px; text-align: center; font-size: 9px; padding: 3px; }
 .no-photo { display: flex; align-items: center; justify-content: center; color: #b35c67; background: var(--pale); }
@@ -205,6 +205,9 @@ textarea::placeholder { color: #ac969b; }
 .dialog-photo { display: block; width: 100%; height: 190px; object-fit: cover; background: var(--pale); }
 .dialog-photo { position: relative; overflow: hidden; }
 .dialog-photo > img, .dialog-photo > .no-photo { width: 100%; height: 100%; object-fit: cover; }
+/* Keep the complete square product photo visible, including its paper cup. */
+.dialog-photo.has-contained-photo { height: 240px; background: #f8e9db; }
+.dialog-photo > img.photo-contained { object-fit: contain; }
 .dialog-photo > .no-photo { font-size: 20px; }
 .dialog-photo .image-note { bottom: 9px; right: 12px; left: 12px; width: fit-content; font-size: 10px; }
 .dialog-content { padding: 24px 28px 27px; }
