@@ -65,7 +65,8 @@ async function refreshStock() {
   }
 }
 function imageMarkup(p,cls='') {
-  if(!p.image)return `<div class="no-photo ${cls}" aria-label="Ninho com Nutella"><span>${icon('heart')}</span><em>Ninho<br>& Nutella</em></div>`;
+  // Use the shop's logo for flavours awaiting their own product photo.
+  if(!p.image)return `<img class="${cls}" src="../assets/images/logo-amabile.jpg" alt="Amabile Doces Artesanais" loading="lazy" width="400" height="400">`;
   return `<img class="${p.imageFit==='contain'?'photo-contained ':''}${cls}" src="../assets/images/${p.image}" alt="${escapeHTML(p.imageLabel||p.name)}" loading="lazy" width="400" height="400">`;
 }
 function card(p,featured=false){
@@ -81,7 +82,9 @@ function renderMenu(){
   if(!query&&selectedCategory==='todos')html=`<section class="menu-section" aria-labelledby="featured-title"><div class="section-header"><h3 id="featured-title">Um doce para cada vontade</h3><span>Qual vai ser o seu?</span></div><div class="featured-grid">${products.filter(p=>p.featured).map(p=>card(p,true)).join('')}</div></section>`;
   for(const [id,name] of Object.entries(categories)){
     const items=filtered.filter(p=>p.category===id);if(!items.length)continue;
-    html+=`<section class="menu-section" aria-labelledby="section-${id}"><div class="section-header"><h3 id="section-${id}">${name}</h3><span>${id==='brownies'?'6 sabores · '+formatMoney(1500)+' a unidade':id==='brigadeiros'?'Caixas de 50 ou 100 unidades':'Pequenas doses de felicidade'}</span></div><div class="product-grid">${items.map(p=>card(p)).join('')}</div></section>`;
+    const sectionNote = id==='brownies' ? `${items.length} ${items.length===1?'sabor':'sabores'} · ${formatMoney(items[0].price)} a unidade`
+      : id==='brigadeiros' ? 'Caixas de 50 ou 100 unidades' : 'Pequenas doses de felicidade';
+    html+=`<section class="menu-section" aria-labelledby="section-${id}"><div class="section-header"><h3 id="section-${id}">${name}</h3><span>${sectionNote}</span></div><div class="product-grid">${items.map(p=>card(p)).join('')}</div></section>`;
   }
   $('#menu-results').innerHTML=html||'<div class="empty-cart"><span class="empty-icon">'+icon('search')+'</span><h3>Não encontramos esse docinho</h3><p>Tente outro sabor ou escolha outra categoria.</p><button id="clear-search" class="quiet-link">Limpar busca e ver todos</button></div>';
 }

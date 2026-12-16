@@ -8,14 +8,17 @@ export const WHATSAPP = '5551999596080';
 export const categories = {brownies:'Brownies', brigadeiros:'Brigadeiros', bombons:'Bombons & delícias'};
 const traditional = ['Brigadeiro (negrinho)','Leite Ninho (branquinho)','Casadinho','Beijinho','Paçoca','Nesquick (bicho de pé)','Café'];
 const gourmet = ['Ferrero Rocher','Ninho com Nutella','Brigadeiro com Nutella','Pistache','Prestígio','Churros com doce de leite','Stikadinho','Oreo','Confetes','Romeu e Julieta','Bombom de brigadeiro','Bombom de ninho'];
-const brownie = (id,name,description,image=menuPhotoFiles.traditional) => ({id,name,description,category:'brownies',price:1500,unit:'unidade',image});
+const brownie = (id,name,description,image) => ({id,name,description,category:'brownies',price:1500,unit:'unidade',image});
 export const products = [
-  {...brownie('brownie-tradicional','Brownie tradicional','Nosso clássico de chocolate: uma pausa doce para qualquer momento.'),featured:true,tag:'O clássico da casa'},
+  {...brownie('brownie-tradicional','Brownie tradicional','Nosso clássico de chocolate: uma pausa doce para qualquer momento.',menuPhotoFiles.traditional),featured:true,tag:'O clássico da casa'},
   brownie('brownie-chocolate','Brownie chocolate 50%','A massa de chocolate da Amabile com pedaços de chocolate 50%.',menuPhotoFiles.chocolate),
   brownie('brownie-caju','Brownie de castanha de caju','Chocolate e castanha de caju na combinação de maciez e crocância.',menuPhotoFiles.caju),
   brownie('brownie-pistache','Brownie de pistache','O sabor do chocolate encontra o toque especial do pistache.',menuPhotoFiles.pistache),
   brownie('brownie-red-velvet','Brownie red velvet','Massa red velvet com baunilha e creme de cream cheese.',menuPhotoFiles.redVelvet),
   brownie('brownie-nutella','Brownie de Nutella','A massa de brownie artesanal com o sabor de Nutella.',menuPhotoFiles.nutella),
+  brownie('brownie-blondie','Blondie','A versão dourada do brownie da Amabile.'),
+  brownie('brownie-brookie','Brookie','Brownie de chocolate com uma camada de cookie com gotas de chocolate.',menuPhotoFiles.brookie),
+  brownie('brownie-confete','Brownie de confete','Brownie de chocolate com confetes coloridos.',menuPhotoFiles.confete),
   // The second owner-supplied photo illustrates the traditional brigadeiro assortment.
   {id:'brigadeiro-tradicional',name:'Brigadeiros tradicionais',description:'Os sabores que abraçam. Escolha o seu favorito e o tamanho da caixa.',category:'brigadeiros',price:12000,unit:'caixa com 50',image:'brigadeiros-tradicionais.jpg',imageLabel:'Brigadeiros de chocolate e doces brancos em forminhas',flavours:traditional,sizes:[{label:'50 unidades',price:12000},{label:'100 unidades',price:24000}]},
   {id:'brigadeiro-gourmet',name:'Brigadeiros gourmet',description:'Sabores especiais para presentear, celebrar ou deixar a mesa ainda mais gostosa.',category:'brigadeiros',price:18000,unit:'caixa com 50',image:'brigadeiros.jpg',flavours:gourmet,sizes:[{label:'50 unidades',price:18000},{label:'100 unidades',price:36000}],featured:true,tag:'Para celebrar'},

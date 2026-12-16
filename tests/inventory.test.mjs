@@ -60,7 +60,7 @@ function fixture(t, settings = {}) {
 test('counts begin unknown, are independent per flavour and come from one ledger for both box sizes', async t => {
   const {request,run} = fixture(t);
   const first = await (await request('/api/stock', {headers:admin})).json();
-  assert.equal(first.items.length, 27);
+  assert.equal(first.items.length, 30);
   assert.ok(first.items.every(item => item.quantity === null));
   const chocolate = first.items.find(item => item.flavour === 'Brigadeiro (negrinho)');
   const pistachio = first.items.find(item => item.flavour === 'Pistache');
@@ -73,6 +73,24 @@ test('counts begin unknown, are independent per flavour and come from one ledger
   assert.equal((await run('produzi mais 10 brownies tradicionais')).quantity, 10);
   const end = await (await request('/api/stock', {headers:admin})).json();
   assert.equal(end.items.find(item => item.sku === chocolate.sku).quantity, 10);
+});
+
+test('the new brownie names select their own stock entries in WhatsApp commands', async t => {
+  const {run} = fixture(t);
+  for (const [name, sku] of [
+    ['Blondie', 'brownie-blondie'],
+    ['Brookie', 'brownie-brookie'],
+    ['Brownie de confete', 'brownie-confete']
+  ]) {
+    const count = await run('estoque ' + name + ' 4', 'count-' + sku, bridge);
+    assert.equal(count.status, 200, name);
+    assert.equal(count.sku, sku, name);
+    assert.equal(count.quantity, 4);
+  }
+  // The existing gourmet brigadeiro with a similar name keeps its own balance.
+  const brigadeiro = await run('saldo brigadeiro confetes');
+  assert.equal(brigadeiro.sku, 'brigadeiro-gourmet:confetes');
+  assert.equal(brigadeiro.quantity, null);
 });
 
 test('duplicate messages preserve their original outcome, even after later movements', async t => {

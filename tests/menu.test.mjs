@@ -5,10 +5,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { products, restoreCart, unitPrice, cartTotal, orderMessage } from '../cardapio/catalog.mjs';
 
-test('the supplied menu has six brownies and the original brigadeiro choices', () => {
+test('the menu offers nine brownies by the unit and the original brigadeiro choices', () => {
   const brownies = products.filter(product => product.category === 'brownies');
-  assert.equal(brownies.length, 6);
-  assert.deepEqual(brownies.map(product => product.price), Array(6).fill(1500));
+  assert.equal(brownies.length, 9);
+  for (const brownie of brownies) {
+    assert.equal(brownie.price, 1500, brownie.name);
+    assert.equal(brownie.unit, 'unidade', brownie.name);
+  }
+  for (const id of ['brownie-blondie', 'brownie-brookie', 'brownie-confete']) {
+    assert.ok(brownies.some(product => product.id === id), id);
+  }
   const traditional = products.find(product => product.id === 'brigadeiro-tradicional');
   const gourmet = products.find(product => product.id === 'brigadeiro-gourmet');
   assert.deepEqual(traditional.sizes.map(size => size.price), [12000, 24000]);
