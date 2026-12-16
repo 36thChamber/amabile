@@ -178,7 +178,10 @@ export function adminAccessStatus(request, env) {
   const id = request.headers.get('oai-authenticated-user-id');
   if (env.STOCK_ADMIN_ID && id === env.STOCK_ADMIN_ID) return 200;
   const email = request.headers.get('oai-authenticated-user-email')?.trim().toLowerCase();
-  if (email && email === env.STOCK_ADMIN_EMAIL?.trim().toLowerCase()) return 200;
+  // Keep each authorized email in its own secret so adding or revoking one
+  // stock administrator does not require replacing the other account.
+  const adminEmails = [env.STOCK_ADMIN_EMAIL, env.STOCK_ADMIN_SECOND_EMAIL];
+  if (email && adminEmails.some(entry => entry?.trim().toLowerCase() === email)) return 200;
   return id || email || request.headers.has('authorization') ? 403 : 401;
 }
 

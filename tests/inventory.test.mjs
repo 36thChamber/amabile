@@ -43,8 +43,8 @@ function database(t) {
   };
 }
 
-function fixture(t) {
-  const env = {DB:database(t), STOCK_ADMIN_ID:'test-owner', STOCK_ADMIN_EMAIL:'owner@example.test', STOCK_BRIDGE_KEY:'test-bridge'};
+function fixture(t, settings = {}) {
+  const env = {DB:database(t), STOCK_ADMIN_ID:'test-owner', STOCK_ADMIN_EMAIL:'owner@example.test', STOCK_BRIDGE_KEY:'test-bridge', ...settings};
   const request = (path, init) => worker.fetch(new Request(origin + path, init), env);
   async function run(command, id = crypto.randomUUID(), auth = admin, extra = {}) {
     const response = await request('/api/stock/command', {
@@ -91,7 +91,7 @@ test('duplicate messages preserve their original outcome, even after later movem
   assert.deepEqual(movements.map(row => row.delta), [10,-3,null]);
 });
 
-test('only a trusted owner or bridge can write and cross-origin browser writes are refused', async t => {
+test('only trusted administrators or the bridge can write and cross-origin browser writes are refused', async t => {
   const {run} = fixture(t);
   assert.equal((await run('estoque brownie tradicional 10', '1', {})).status, 403);
   assert.equal((await run('estoque brownie tradicional 10', '1', admin, {origin:'https://other.example'})).status, 403);
@@ -100,6 +100,30 @@ test('only a trusted owner or bridge can write and cross-origin browser writes a
   assert.equal((await run('saldo brownie tradicional', '2', customer)).status, 403);
   assert.equal((await run('vendi brownie tradicional 1', '3', customer)).status, 403);
   assert.equal((await run('saldo brownie tradicional')).quantity, 10);
+});
+
+test('a second authorized email shares the stock panel with the original administrator', async t => {
+  // All email headers here model the identity supplied by the Sites gateway.
+  const original = {'oai-authenticated-user-email':'owner@example.test'};
+  const second = {'oai-authenticated-user-email':'STORE@EXAMPLE.TEST'};
+  const other = {'oai-authenticated-user-email':'bookstore@example.test'};
+  const singleAdmin = fixture(t);
+  assert.equal((await singleAdmin.request('/estoque/', {headers:second})).status, 403);
+
+  const {request, run} = fixture(t, {STOCK_ADMIN_SECOND_EMAIL:'store@example.test'});
+  assert.equal((await run('estoque brownie tradicional 8', 'count', original)).status, 200);
+  assert.equal((await run('vendi brownie tradicional 2', 'sale', second)).status, 200);
+  assert.equal((await run('vendi brownie tradicional 1', 'other-sale', other)).status, 403);
+  for (const headers of [original, second]) {
+    assert.equal((await request('/estoque/', {headers})).status, 200);
+    const balances = await request('/api/stock', {headers});
+    assert.equal(balances.status, 200);
+    const {items} = await balances.json();
+    assert.equal(items.find(item => item.sku === 'brownie-tradicional').quantity, 6);
+    const history = await request('/api/stock/history', {headers});
+    assert.equal(history.status, 200);
+    assert.deepEqual((await history.json()).movements.map(move => move.quantity), [6,8]);
+  }
 });
 
 test('unknown or ambiguous products and invalid counts never change any balance', async t => {
@@ -168,7 +192,7 @@ test('only administration can read exact balances and movements', async t => {
   assert.equal(movements[0].quantity, 16);
 });
 
-test('the Worker requires an owner session for the dashboard and its files', async t => {
+test('the Worker requires an administrator session for the dashboard and its files', async t => {
   const {request} = fixture(t);
   for (const path of ['/estoque','/estoque/','/estoque/index.html']) {
     const anonymous = await request(path);

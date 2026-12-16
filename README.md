@@ -27,7 +27,9 @@ O saldo permanece desconhecido até a primeira contagem. O histórico mostra at�
 
 Clientes abrem o cardápio sem login. A consulta pública `GET /api/availability` devolve o produto, o sabor e um indicador por opção de venda, na ordem do catálogo. O indicador é `true` para pronta entrega, `false` quando não há doces suficientes para aquela unidade ou caixa e `null` quando falta confirmar. A quantidade escolhida na sacola faz parte do pedido e é confirmada pelo WhatsApp.
 
-O servidor exige a conta de gestão para abrir `/estoque/`, consultar os saldos em `GET /api/stock` ou ler o histórico em `GET /api/stock/history`. A conta autorizada e a ponte do WhatsApp podem registrar movimentos em `POST /api/stock/command`. Configure `STOCK_ADMIN_EMAIL` ou `STOCK_ADMIN_ID` nos segredos do Sites para identificar a conta de gestão. A ponte usa sua própria credencial, `STOCK_BRIDGE_KEY`.
+O servidor exige uma conta de gestão para abrir `/estoque/`, consultar os saldos em `GET /api/stock` ou ler o histórico em `GET /api/stock/history`. Cada conta autorizada pode registrar movimentos em `POST /api/stock/command`. A ponte do WhatsApp também pode registrar movimentos com sua própria credencial, `STOCK_BRIDGE_KEY`.
+
+Configure a conta principal nos segredos do Sites com `STOCK_ADMIN_EMAIL` ou `STOCK_ADMIN_ID`. Para autorizar outra pessoa, defina o segredo opcional `STOCK_ADMIN_SECOND_EMAIL` com o e-mail que ela usa no ChatGPT e publique a versão com essa configuração. Cada pessoa entra em `/estoque/` com sua própria conta. Para retirar o acesso adicional, remova o segundo segredo e publique novamente.
 
 Para verificar o acesso no site publicado, defina `AMABILE_SITE_URL` com a origem HTTPS e execute `node scripts/check-menu-access.mjs` com Node.js 24. A verificação solicita o cardápio como visitante, confere os campos públicos e testa os bloqueios da administração com uma consulta de saldo. Ela só lê dados. Em uma publicação ainda privada, use `--service-access` e a credencial `OAI_SITES_TOKEN` correspondente àquela origem para verificar o Worker antes de abrir o site.
 

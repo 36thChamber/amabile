@@ -38,9 +38,9 @@ function showAccessError(status) {
   $('access').hidden = false;
   $('login').hidden = status !== 401;
   $('access-message').textContent = status === 401
-    ? 'Entre com a conta responsável pelo estoque da Amabile.'
+    ? 'Entre com uma conta autorizada pela Amabile.'
     : status === 403
-      ? 'Este estoque é restrito à conta autorizada pela Amabile.'
+      ? 'A Amabile restringe o estoque às contas da administração.'
       : 'Estoque indisponível no momento. Tente atualizar os saldos.';
 }
 
