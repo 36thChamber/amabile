@@ -8,6 +8,7 @@ export const menuPhotoFiles = {
   pistache: 'album-033.jpg',
   redVelvet: 'album-111.jpg',
   nutella: 'album-081.jpg',
+  blondie: 'album-122.jpg',
   brookie: 'album-118.jpg',
   confete: 'album-125.jpg',
   hero: 'album-126.jpg'

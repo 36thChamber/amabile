@@ -16,7 +16,12 @@ export const products = [
   brownie('brownie-pistache','Brownie de pistache','O sabor do chocolate encontra o toque especial do pistache.',menuPhotoFiles.pistache),
   brownie('brownie-red-velvet','Brownie red velvet','Massa red velvet com baunilha e creme de cream cheese.',menuPhotoFiles.redVelvet),
   brownie('brownie-nutella','Brownie de Nutella','A massa de brownie artesanal com o sabor de Nutella.',menuPhotoFiles.nutella),
-  brownie('brownie-blondie','Blondie','A versão dourada do brownie da Amabile.'),
+  {
+    ...brownie('brownie-blondie','Blondie','A versão dourada do brownie da Amabile.',menuPhotoFiles.blondie),
+    // The owner identified the wrapped square at the lower right of the group photo.
+    imageCrop:{x:190, y:360, size:184, sourceWidth:405, sourceHeight:720},
+    imageLabel:'Blondie dourado embalado com o selo da Amabile'
+  },
   brownie('brownie-brookie','Brookie','Brownie de chocolate com uma camada de cookie com gotas de chocolate.',menuPhotoFiles.brookie),
   brownie('brownie-confete','Brownie de confete','Brownie de chocolate com confetes coloridos.',menuPhotoFiles.confete),
   // The second owner-supplied photo illustrates the traditional brigadeiro assortment.
