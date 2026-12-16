@@ -67,16 +67,6 @@ async function refreshStock() {
 function imageMarkup(p,cls='') {
   // Use the shop's logo for flavours awaiting their own product photo.
   if(!p.image)return `<img class="${cls}" src="../assets/images/logo-amabile.jpg" alt="Amabile Doces Artesanais" loading="lazy" width="400" height="400">`;
-  if (p.imageCrop) {
-    const {x, y, size, sourceWidth, sourceHeight} = p.imageCrop;
-    // The inner viewport clips the group photo; the outer one fits that square
-    // in both the portrait thumbnail and the wide product dialog.
-    return `<svg width="100%" height="100%" viewBox="0 0 ${size} ${size}" role="img" aria-label="${escapeHTML(p.imageLabel || p.name)}">
-      <svg width="${size}" height="${size}" overflow="hidden">
-        <image x="${-x}" y="${-y}" width="${sourceWidth}" height="${sourceHeight}" href="../assets/images/${p.image}"/>
-      </svg>
-    </svg>`;
-  }
   return `<img class="${p.imageFit==='contain'?'photo-contained ':''}${cls}" src="../assets/images/${p.image}" alt="${escapeHTML(p.imageLabel||p.name)}" loading="lazy" width="400" height="400">`;
 }
 function card(p,featured=false){
