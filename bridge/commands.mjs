@@ -17,6 +17,33 @@ export function ownAddresses(user, phone) {
   return new Set(ids);
 }
 
+/** The login exposes WhatsApp's account address, which may differ from the
+ * dialable number. Resolve the configured number with WhatsApp itself before
+ * allowing an alternate address. Matching a suffix alone cannot prove identity.
+ */
+export async function verifiedAddresses(socket, phone) {
+  const exact = ownAddresses(socket.user, phone);
+  if (exact) return exact;
+  const matches = await socket.onWhatsApp(phone);
+  if (!Array.isArray(matches)) throw new Error('O WhatsApp não confirmou o número.');
+  if (matches.length !== 1 || matches[0].exists !== true) return null;
+  const canonical = directAddress(matches[0].jid);
+  if (!canonical?.endsWith('@s.whatsapp.net')) return null;
+
+  const canonicalPhone = canonical.split('@')[0];
+  const addresses = ownAddresses(socket.user, canonicalPhone);
+  if (addresses) return addresses;
+
+  // Some business accounts advertise only a LID. Validate that association
+  // via the authenticated socket before using it as the self-chat destination.
+  const identities = [socket.user?.id, socket.user?.lid, socket.user?.phoneNumber]
+    .map(directAddress).filter(Boolean);
+  if (!identities.length || identities.some(jid => !jid.endsWith('@lid'))) return null;
+  const mapped = directAddress(await socket.signalRepository.lidMapping.getLIDForPN(canonical));
+  if (!mapped || identities.some(jid => jid !== mapped)) return null;
+  return new Set([canonical, mapped]);
+}
+
 export function readCommand(message, addresses, startSeconds, nowSeconds) {
   if (!addresses || message.key?.fromMe !== true || !message.key.id || message.key.participant) return;
   const destination = directAddress(message.key.remoteJid);

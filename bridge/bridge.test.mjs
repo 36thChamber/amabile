@@ -1,11 +1,31 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {commandEndpoint,ownAddresses,readCommand,submitCommand} from './commands.mjs';
+import {commandEndpoint,ownAddresses,readCommand,submitCommand,verifiedAddresses} from './commands.mjs';
 
 const number='12025550100';
 const signedIn={id:number+':3@s.whatsapp.net',lid:'42991:7@lid'};
 const me=ownAddresses(signedIn,number);
 const self={key:{fromMe:true,id:'ABC123',remoteJid:'42991@lid',remoteJidAlt:number+'@s.whatsapp.net'},messageTimestamp:1000,message:{conversation:'saldo brownie tradicional'}};
+test('alternate account numbers require a positive WhatsApp directory match', async () => {
+  const configured = '5511998760000';
+  const canonical = '551198760000@s.whatsapp.net';
+  const socket = {
+    user:{id:canonical, lid:'42991@lid'},
+    async onWhatsApp(input) {
+      assert.equal(input, configured);
+      return [{jid:canonical, exists:true}];
+    }
+  };
+  assert.deepEqual(await verifiedAddresses(socket, configured), new Set([canonical, '42991@lid']));
+  // Seeing the two legacy formats is insufficient when WhatsApp resolves them differently.
+  assert.equal(await verifiedAddresses({...socket,onWhatsApp:async () => [{jid:configured+'@s.whatsapp.net',exists:true}]}, configured), null);
+  assert.equal(await verifiedAddresses({...socket,onWhatsApp:async () => []}, configured), null);
+  await assert.rejects(verifiedAddresses({...socket,onWhatsApp:async () => undefined}, configured));
+  const lidSocket = {...socket, user:{id:'42991@lid'},
+    signalRepository:{lidMapping:{getLIDForPN:async jid => jid === canonical ? '42991@lid' : null}}};
+  assert.deepEqual(await verifiedAddresses(lidSocket, configured), new Set([canonical,'42991@lid']));
+  assert.equal(await verifiedAddresses({...lidSocket,user:{id:'99999@lid'}}, configured), null);
+});
 test('only the authenticated business account and an exact private self-chat can reach the site',() => {
   assert.equal(ownAddresses({id:'12025550200@s.whatsapp.net'},number),null);
   assert.equal(readCommand(self,me,990,1000).command,'saldo brownie tradicional');

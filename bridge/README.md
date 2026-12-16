@@ -8,7 +8,9 @@ Requer Node.js 22.13 ou mais recente e npm. Dentro de `bridge/`, execute `npm ci
 
 A ponte lê `AMABILE_SITE_URL` (origem HTTPS exata do cardápio), `AMABILE_WHATSAPP_NUMBER` (número da empresa com DDI e DDD), `STOCK_BRIDGE_KEY` (chave do estoque) e `OAI_SITES_TOKEN` (acesso ao site privado). A sessão do aparelho fica no perfil local do usuário em `Amabile/WhatsAppEstoque`, fora do projeto.
 
-Na primeira conexão, use `node index.mjs --pair` com o ambiente configurado. Abra `http://127.0.0.1:4175/` nesse computador. No WhatsApp Business da Amabile, escolha **Aparelhos conectados → Conectar um aparelho**. Leia o QR da tela ou escolha a opção do número e digite o código de vínculo exibido. A página local informa quando o aparelho estiver conectado. Para retomar uma sessão vinculada, utilize `node index.mjs` com o mesmo ambiente. Para encerrar a ponte em primeiro plano, pressione Ctrl+C.
+Na primeira conexão, use `node index.mjs --pair` com o ambiente configurado. Abra `http://127.0.0.1:4175/` nesse computador. No WhatsApp Business da Amabile, escolha **Aparelhos conectados → Conectar um aparelho** e leia o QR da tela. Se uma tentativa falhar, gere um novo QR na mesma página. Ela informa quando o aparelho estiver conectado. Para retomar uma sessão vinculada, utilize `node index.mjs` com o mesmo ambiente. Para encerrar a ponte em primeiro plano, pressione Ctrl+C.
+
+A conferência usa o identificador da conta autenticada. Se o número cadastrado tiver um formato diferente, a ponte consulta o WhatsApp para verificar se ele corresponde àquela conta. Isso permite lidar com números brasileiros que o serviço ainda identifica pelo formato antigo. Uma falha de consulta mantém o estoque protegido até que a identidade seja confirmada.
 
 ## Testar pelo celular
 
