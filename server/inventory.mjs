@@ -150,6 +150,20 @@ async function readStock(db) {
   return {items:items.map(item => ({...item, quantity:quantities.get(item.sku) ?? null}))};
 }
 
+// Only the fixed catalog presentations can be checked in public. Arbitrary
+// order quantities would let a visitor work out the private balance.
+const servingSizes = new Map(products.map(product => [
+  product.id, product.sizes?.map(size => Number.parseInt(size.label, 10)) ?? [1]
+]));
+
+async function readAvailability(db) {
+  const stock = await readStock(db);
+  return {items:stock.items.map(({productId, flavour, quantity}) => ({
+    productId, flavour,
+    available:servingSizes.get(productId).map(units => quantity === null ? null : quantity >= units)
+  }))};
+}
+
 async function history(db) {
   const {results} = await db.prepare(
     "SELECT sku, operation, units, quantity, quantity - previous_quantity AS delta, created_at AS createdAt " +
@@ -158,13 +172,14 @@ async function history(db) {
   return {movements:results.map(row => ({...row, label:bySku.get(row.sku)?.label ?? row.sku}))};
 }
 
-function isAdmin(request, env) {
+export function adminAccessStatus(request, env) {
   // These headers must come from Sites dispatch; a local gateway must remove
   // client-supplied identity headers before injecting its own trusted identity.
   const id = request.headers.get('oai-authenticated-user-id');
-  if (env.STOCK_ADMIN_ID && id === env.STOCK_ADMIN_ID) return true;
+  if (env.STOCK_ADMIN_ID && id === env.STOCK_ADMIN_ID) return 200;
   const email = request.headers.get('oai-authenticated-user-email')?.trim().toLowerCase();
-  return Boolean(email && env.STOCK_ADMIN_EMAIL && email === env.STOCK_ADMIN_EMAIL.trim().toLowerCase());
+  if (email && email === env.STOCK_ADMIN_EMAIL?.trim().toLowerCase()) return 200;
+  return id || email || request.headers.has('authorization') ? 403 : 401;
 }
 
 function json(value, status = 200) {
@@ -190,18 +205,15 @@ async function readCommand(request) {
 export async function handleInventory(request, env) {
   try {
     const path = new URL(request.url).pathname;
-    if (path === '/api/stock' && request.method === 'GET') return json(await readStock(env.DB));
-    if (path === '/api/stock/history' && request.method === 'GET') {
-      if (!isAdmin(request, env)) {
-        const identified = ['oai-authenticated-user-id', 'oai-authenticated-user-email', 'authorization']
-          .some(header => request.headers.has(header));
-        throw new CommandError('Acesso restrito à gestão da Amabile.', identified ? 403 : 401);
-      }
-      return json(await history(env.DB));
+    if (path === '/api/availability' && request.method === 'GET') return json(await readAvailability(env.DB));
+    if ((path === '/api/stock' || path === '/api/stock/history') && request.method === 'GET') {
+      const status = adminAccessStatus(request, env);
+      if (status !== 200) throw new CommandError('Acesso restrito à gestão da Amabile.', status);
+      return json(path === '/api/stock' ? await readStock(env.DB) : await history(env.DB));
     }
     if (path === '/api/stock/command' && request.method === 'POST') {
       const service = env.STOCK_BRIDGE_KEY && request.headers.get('authorization') === 'Bearer ' + env.STOCK_BRIDGE_KEY;
-      if (!isAdmin(request, env) && !service) throw new CommandError('Acesso restrito à gestão da Amabile.', 403);
+      if (!service && adminAccessStatus(request, env) !== 200) throw new CommandError('Acesso restrito à gestão da Amabile.', 403);
       return json(await apply(env.DB, await readCommand(request)));
     }
     throw new CommandError('Rota de estoque não encontrada.', 404);

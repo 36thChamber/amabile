@@ -21,25 +21,21 @@ const escapeHTML=text=>String(text).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt
 let cart=[];
 try {cart=restoreCart(JSON.parse(localStorage.getItem('amabile-bag-v1')||'[]'));}catch{/* Private mode or corrupt local storage starts an empty, usable bag. */}
 let selectedCategory='todos',activeProduct=null,selectedSize=0,selectedFlavour='',quantity=1,toastTimer;
-let stockItems = [];
+let availabilityItems = [];
 let stockRequest = null;
 
-function unitsPerSelection(product, sizeIndex) {
-  return product.sizes ? Number.parseInt(product.sizes[sizeIndex].label, 10) : 1;
+function optionAvailability(product, flavour, sizeIndex) {
+  const item = availabilityItems.find(entry => entry.productId === product.id && entry.flavour === flavour);
+  return item?.available?.[sizeIndex] ?? null;
 }
 
 function cardAvailability(product) {
-  const entries = stockItems.filter(item => item.productId === product.id);
-  const known = entries.filter(item => Number.isSafeInteger(item.quantity));
-  if (known.length === 0) return '';
-  if (!product.flavours) {
-    return known[0].quantity > 0 ? 'Pronta entrega' : 'Consulte encomendas';
+  // The card summarises the smallest orderable option for each flavour.
+  const statuses = (product.flavours || ['']).map(flavour => optionAvailability(product, flavour, 0));
+  if (statuses.includes(true)) {
+    return product.flavours ? 'Pronta entrega por sabor' : 'Pronta entrega';
   }
-  // Each box is for the selected flavour; different flavours cannot be pooled.
-  if (known.some(item => item.quantity >= unitsPerSelection(product, 0))) {
-    return 'Pronta entrega por sabor';
-  }
-  return known.length === product.flavours.length ? 'Consulte encomendas' : 'Consulte por sabor';
+  return statuses.every(status => status === false) ? 'Sem pronta entrega' : 'Consulte a disponibilidade';
 }
 
 function updateStockLabels() {
@@ -55,14 +51,14 @@ function updateStockLabels() {
 async function refreshStock() {
   if (stockRequest) return;
   try {
-    stockRequest = fetch('/api/stock', {cache: 'no-store'});
+    stockRequest = fetch('/api/availability', {cache: 'no-store'});
     const response = await stockRequest;
     if (!response.ok) throw new Error('Estoque indisponível');
     const data = await response.json();
-    stockItems = Array.isArray(data.items) ? data.items : [];
+    availabilityItems = Array.isArray(data.items) ? data.items : [];
   } catch {
-    // An unavailable inventory must not turn into a zero or stale balance.
-    stockItems = [];
+    // Request confirmation when the status service cannot be reached.
+    availabilityItems = [];
   } finally {
     stockRequest = null;
     updateStockLabels();
@@ -94,16 +90,11 @@ function updateDialog(){
   $('#dialog-price').textContent=formatMoney(price)+(activeProduct.sizes?' por caixa':' por unidade');
   $('#dialog-quantity').textContent=quantity;
   $('#dialog-total').textContent=formatMoney(price*quantity);
-  const stock = stockItems.find(item => item.productId === activeProduct.id && (item.flavour || '') === selectedFlavour);
-  const needed = quantity * unitsPerSelection(activeProduct, selectedSize);
-  let availability = 'Consulte a disponibilidade pelo WhatsApp.';
-  if (Number.isSafeInteger(stock?.quantity)) {
-    const amount = stock.quantity === 1 ? '1 unidade' : `${stock.quantity} unidades`;
-    if (stock.quantity === 0) availability = 'Sem pronta entrega. Consulte a Amabile sobre encomendas.';
-    else if (stock.quantity < needed) availability = `${amount} em estoque. Consulte a Amabile para encomendar ${needed} unidades.`;
-    else availability = `${amount} para pronta entrega.`;
-  }
-  $('#dialog-stock').textContent = availability;
+  const available = optionAvailability(activeProduct, selectedFlavour, selectedSize);
+  let status = 'Consulte a disponibilidade pelo WhatsApp.';
+  if (available === true) status = 'Pronta entrega. Confirme a quantidade desejada pelo WhatsApp.';
+  if (available === false) status = 'Sem pronta entrega. Consulte a Amabile sobre encomendas.';
+  $('#dialog-stock').textContent = status;
   $('#quantity-minus').disabled=quantity===1;$('#quantity-plus').disabled=quantity===99;
 }
 function openProduct(id){

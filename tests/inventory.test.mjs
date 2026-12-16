@@ -5,11 +5,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
-import {handleInventory} from '../server/inventory.mjs';
+import {products} from '../cardapio/catalog.mjs';
+import worker from '../dist/server/index.js';
 
 const migration = readFileSync(new URL('../drizzle/0000_stock_movements.sql', import.meta.url), 'utf8');
 const origin = 'https://example.test';
 const admin = {'oai-authenticated-user-id':'test-owner'};
+const customer = {'oai-authenticated-user-id':'test-customer'};
 const bridge = {authorization:'Bearer test-bridge'};
 
 function database(t) {
@@ -43,7 +45,7 @@ function database(t) {
 
 function fixture(t) {
   const env = {DB:database(t), STOCK_ADMIN_ID:'test-owner', STOCK_ADMIN_EMAIL:'owner@example.test', STOCK_BRIDGE_KEY:'test-bridge'};
-  const request = (path, init) => handleInventory(new Request(origin + path, init), env);
+  const request = (path, init) => worker.fetch(new Request(origin + path, init), env);
   async function run(command, id = crypto.randomUUID(), auth = admin, extra = {}) {
     const response = await request('/api/stock/command', {
       method:'POST',
@@ -57,7 +59,7 @@ function fixture(t) {
 
 test('counts begin unknown, are independent per flavour and come from one ledger for both box sizes', async t => {
   const {request,run} = fixture(t);
-  const first = await (await request('/api/stock')).json();
+  const first = await (await request('/api/stock', {headers:admin})).json();
   assert.equal(first.items.length, 27);
   assert.ok(first.items.every(item => item.quantity === null));
   const chocolate = first.items.find(item => item.flavour === 'Brigadeiro (negrinho)');
@@ -69,7 +71,7 @@ test('counts begin unknown, are independent per flavour and come from one ledger
   assert.equal((await run('saldo ' + pistachio.sku)).quantity, null);
   assert.equal((await run('estoque brownie tradicional 0')).quantity, 0);
   assert.equal((await run('produzi mais 10 brownies tradicionais')).quantity, 10);
-  const end = await (await request('/api/stock')).json();
+  const end = await (await request('/api/stock', {headers:admin})).json();
   assert.equal(end.items.find(item => item.sku === chocolate.sku).quantity, 10);
 });
 
@@ -90,14 +92,14 @@ test('duplicate messages preserve their original outcome, even after later movem
 });
 
 test('only a trusted owner or bridge can write and cross-origin browser writes are refused', async t => {
-  const {run,request} = fixture(t);
+  const {run} = fixture(t);
   assert.equal((await run('estoque brownie tradicional 10', '1', {})).status, 403);
   assert.equal((await run('estoque brownie tradicional 10', '1', admin, {origin:'https://other.example'})).status, 403);
   assert.equal((await run('estoque brownie tradicional 10', '1', admin, {'content-type':'text/plain'})).status, 415);
   assert.equal((await run('estoque brownie tradicional 10', '1', {}, {'oai-authenticated-user-email':'OWNER@EXAMPLE.TEST', origin})).status, 200);
-  assert.equal((await request('/api/stock/history', {headers:bridge})).status, 403);
-  assert.equal((await request('/api/stock/history')).status, 401);
-  assert.equal((await request('/api/stock/history', {headers:{'oai-authenticated-user-id':'somebody-else'}})).status, 403);
+  assert.equal((await run('saldo brownie tradicional', '2', customer)).status, 403);
+  assert.equal((await run('vendi brownie tradicional 1', '3', customer)).status, 403);
+  assert.equal((await run('saldo brownie tradicional')).quantity, 10);
 });
 
 test('unknown or ambiguous products and invalid counts never change any balance', async t => {
@@ -110,5 +112,83 @@ test('unknown or ambiguous products and invalid counts never change any balance'
     assert.equal((await run(cmd)).status, 400, cmd);
   }
   assert.equal((await run('estoque brownie tradicional 5', '')).status, 400);
-  assert.ok((await (await request('/api/stock')).json()).items.every(item => item.quantity === null));
+  assert.ok((await (await request('/api/stock', {headers:admin})).json()).items.every(item => item.quantity === null));
+});
+
+test('anonymous visitors can load the menu and receive only availability for the fixed catalog offers', async t => {
+  const {request,run} = fixture(t);
+  assert.equal((await request('/')).status, 200);
+  const availability = async () => {
+    const response = await request('/api/availability');
+    assert.equal(response.status, 200);
+    return response.json();
+  };
+  const initial = await availability();
+  assert.deepEqual(Object.keys(initial), ['items']);
+  // An explicit response shape catches added balance, SKU or history fields.
+  const catalogRows = products.flatMap(product => (product.flavours ?? ['']).map(flavour => ({
+    productId:product.id, flavour, available:Array(product.sizes?.length ?? 1).fill(null)
+  })));
+  assert.deepEqual(initial.items, catalogRows);
+  const brownie = rows => rows.find(item => item.productId === 'brownie-tradicional').available;
+  const box = (rows, flavour) => rows.find(item => item.flavour === flavour).available;
+  for (const [quantity, expected] of [[0,false],[1,true],[80,true]]) {
+    assert.equal((await run('estoque brownie tradicional ' + quantity)).status, 200);
+    assert.deepEqual(brownie((await availability()).items), [expected]);
+  }
+  for (const [quantity, expected] of [
+    [0,[false,false]], [49,[false,false]], [50,[true,false]], [99,[true,false]], [100,[true,true]]
+  ]) {
+    assert.equal((await run('estoque negrinho ' + quantity)).status, 200);
+    const {items} = await availability();
+    assert.deepEqual(box(items, 'Brigadeiro (negrinho)'), expected);
+    assert.deepEqual(box(items, 'Beijinho'), [null,null]);
+  }
+  // Counts within the same commercial band produce the very same public data.
+  const previous = await availability();
+  await run('produzi negrinho 840');
+  await run('vendi brownie tradicional 79');
+  assert.deepEqual(await availability(), previous);
+});
+
+test('only administration can read exact balances and movements', async t => {
+  const {request,run} = fixture(t);
+  await run('estoque brownie tradicional 16', 'opening', bridge);
+  for (const path of ['/api/stock', '/api/stock/history']) {
+    for (const [headers, status] of [[{},401],[customer,403],[bridge,403],[{authorization:'Bearer invalid'},403]]) {
+      const response = await request(path, {headers});
+      assert.equal(response.status, status, path);
+      assert.match(response.headers.get('cache-control') ?? '', /no-store/);
+      const data = await response.json();
+      assert.ok(!('items' in data || 'movements' in data || 'quantity' in data));
+    }
+    assert.equal((await request(path, {headers:admin})).status, 200);
+  }
+  const {movements} = await (await request('/api/stock/history', {headers:admin})).json();
+  assert.equal(movements[0].quantity, 16);
+});
+
+test('the Worker requires an owner session for the dashboard and its files', async t => {
+  const {request} = fixture(t);
+  for (const path of ['/estoque','/estoque/','/estoque/index.html']) {
+    const anonymous = await request(path);
+    assert.equal(anonymous.status, 302, path);
+    const login = new URL(anonymous.headers.get('location'), origin);
+    assert.equal(login.origin, origin);
+    assert.equal(login.pathname, '/signin-with-chatgpt');
+    assert.equal(login.searchParams.get('return_to'), '/estoque/');
+    assert.match(anonymous.headers.get('cache-control') ?? '', /no-store/);
+    assert.equal((await request(path, {headers:customer})).status, 403);
+  }
+  for (const path of ['/estoque/admin.css','/estoque/admin.js']) {
+    assert.equal((await request(path)).status, 401);
+    assert.equal((await request(path, {headers:customer})).status, 403);
+    const asset = await request(path, {headers:admin});
+    assert.equal(asset.status, 200);
+    assert.match(asset.headers.get('cache-control') ?? '', /no-store/);
+  }
+  const dashboard = await request('/estoque/', {headers:admin});
+  assert.equal(dashboard.status, 200);
+  assert.match(await dashboard.text(), /id="stock-form"/);
+  assert.match(dashboard.headers.get('cache-control') ?? '', /no-store/);
 });
