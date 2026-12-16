@@ -12,3 +12,4 @@ assets/images/Artur/
 # Generated menu deployment and checkout-local Sites runtime state
 dist/
 .sites/
+node_modules/

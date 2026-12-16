@@ -7,6 +7,7 @@ import { copyFile, mkdir, readFile, readdir, unlink, writeFile } from 'node:fs/p
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { products } from '../cardapio/catalog.mjs';
+import { build } from 'esbuild';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const source = path.join(root, 'cardapio');
@@ -38,4 +39,35 @@ for (const image of images) {
   }
   await copyFile(path.join(root, 'assets', 'images', image), path.join(output, 'assets', 'images', image));
 }
-console.log(`Cardápio preparado em dist/: ${files.length} arquivos e ${images.size} imagens.`);
+// Sites runs a single Worker module. Keep raw client files available for the
+// photo checks and bundle the same bytes for serving via the hosted Worker.
+const adminFiles = ['estoque/index.html', 'estoque/admin.css', 'estoque/admin.js'];
+await mkdir(path.join(output, 'estoque'), {recursive:true});
+for (const name of adminFiles) await copyFile(path.join(source, name), path.join(output, name));
+const publicFiles = {};
+const types = {'.html':'text/html', '.js':'text/javascript', '.mjs':'text/javascript', '.css':'text/css'};
+for (const name of [...files, ...adminFiles]) {
+  publicFiles['/' + name] = {content:await readFile(path.join(output, name), 'utf8'), type:types[path.extname(name)] + '; charset=utf-8'};
+}
+for (const name of images) {
+  publicFiles['/assets/images/' + name] = {
+    content:await readFile(path.join(output, 'assets/images', name), 'base64'),
+    type:name.endsWith('.png') ? 'image/png' : 'image/jpeg',
+    binary:true
+  };
+}
+await mkdir(path.join(output, '.openai'), {recursive:true});
+await copyFile(path.join(root,'.openai/hosting.json'), path.join(output,'.openai/hosting.json'));
+await build({
+  entryPoints:[path.join(root, 'server/worker.mjs')],
+  outfile:path.join(output, 'server/index.js'),
+  bundle:true, format:'esm', target:'es2022',
+  plugins:[{
+    name:'menu-assets',
+    setup(plugin) {
+      plugin.onResolve({filter:/^amabile:public-files$/}, () => ({path:'menu', namespace:'assets'}));
+      plugin.onLoad({filter:/^menu$/, namespace:'assets'}, () => ({contents:JSON.stringify(publicFiles), loader:'json'}));
+    }
+  }]
+});
+console.log(`Cardápio e estoque preparados em dist/ com ${images.size} imagens.`);

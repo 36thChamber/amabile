@@ -220,6 +220,8 @@ textarea::placeholder { color: #ac969b; }
 .dialog-content fieldset { min-width: 0; border: 0; padding: 0; margin: 0 0 10px; }
 .dialog-content legend { padding: 0; }
 .option-help { margin: 10px 0 0; font-size: 12px; line-height: 1.6; color: var(--muted); }
+.availability { color: #634341; margin: 5px 0; font-size: .8rem; font-weight: 600; }
+.dialog-content #dialog-stock { padding: 10px 12px; margin: 14px 0; background: var(--pale); border-radius: 7px; color: var(--wine-dark); }
 .option-button small { white-space: nowrap; font-size: 12px; }
 .option-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
 .option-button { display: flex; justify-content: space-between; gap: 5px; align-items: center; text-align: left; border: 1px solid var(--line); background: white; color: #85616a; border-radius: 8px; padding: 10px 12px; font-size: 14px; line-height: 1.5; }
@@ -400,7 +402,7 @@ textarea::placeholder { color: #ac969b; }
   .footer { padding: 26px 0 30px; }
   .footer-inner { align-items: flex-start; flex-direction: column; gap: 22px; }
   .footer-brand p { font-size: 12px; }
-  .footer-links { gap: 20px; font-size: 13px; }
+  .footer-links { flex-wrap: wrap; gap: 10px 20px; font-size: 13px; }
   .product-dialog { border-radius: 16px; max-height: calc(100dvh - 28px); width: calc(100% - 24px); }
   .dialog-photo { height: 175px; }
   .dialog-content { padding: 22px 20px 23px; }

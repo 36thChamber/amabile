@@ -6,17 +6,30 @@ O cardápio em `cardapio/` reúne brownies, brigadeiros e bombons com busca por 
 
 ## Cardápio: executar e verificar
 
-Requer Node.js 18 ou posterior, sem instalar dependências. Execute na pasta do repositório:
+O cardápio com estoque requer Node.js 24. Na raiz do repositório, execute:
 
 ```bash
-node scripts/build-menu.mjs
-node --test tests/menu.test.mjs tests/photos.test.mjs
-node scripts/serve-menu.mjs
+npm ci
+npm run build
+npm test
+npm start
 ```
 
-A prévia estará em `http://127.0.0.1:4173`. Encerre o servidor com Ctrl+C. Ele serve somente `dist/`, na interface local, e valida os caminhos solicitados para impedir acesso a arquivos fora dessa pasta.
+A prévia estará em `http://127.0.0.1:4173`, com o painel em `/estoque/`. Ela executa o mesmo Worker usado em produção, com SQLite em memória e um administrador de teste. Só aceita conexões locais. As contagens da prévia são descartadas quando o processo termina (Ctrl+C).
 
-O build prepara em `dist/` a página, os estilos, os módulos do cardápio e somente as imagens utilizadas. Ajusta os caminhos das imagens para hospedar o cardápio na raiz, sem modificar os arquivos de origem. A pasta gerada não é versionada; pode ser recriada a qualquer momento. A configuração de hospedagem está em `.openai/hosting.json`.
+O build seleciona as páginas, estilos e imagens do catálogo e usa esbuild para empacotar o Worker em `dist/server/index.js`. O Worker serve os arquivos selecionados e a API do estoque na mesma origem. O Sites aplica as migrações SQL de `drizzle/` no banco D1 associado ao nome `DB`. A pasta `dist/` é gerada e pode ser recriada.
+
+## Estoque e WhatsApp
+
+Entre em `/estoque/` com a conta de gestão configurada no Sites. Escolha o produto e sabor e use **Definir saldo** para registrar a primeira contagem de doces prontos. Depois, **Registrar produção** soma unidades e **Registrar venda** desconta unidades. Uma caixa de 50 do mesmo sabor representa 50 unidades. Cada sabor de uma caixa mista tem sua própria baixa. O cardápio indica a disponibilidade para o sabor e o tamanho da caixa escolhidos. Ao tocar em WhatsApp, o cliente está consultando um pedido. A gestão registra a venda confirmada.
+
+O saldo permanece desconhecido até a primeira contagem. O histórico mostra até 50 movimentos concluídos. A API usa o identificador de cada comando para evitar alterações duplicadas. Quantidades negativas, sabores ambíguos e vendas acima do saldo são recusados. Os testes em `tests/inventory.test.mjs` exercitam as regras usando SQLite.
+
+O módulo `server/inventory.mjs` expõe `GET /api/stock` para o cardápio, `GET /api/stock/history` para a gestão e `POST /api/stock/command` para o painel e a conexão do WhatsApp. Defina nos segredos do Sites `STOCK_ADMIN_EMAIL` ou `STOCK_ADMIN_ID` para a identidade da gestão e `STOCK_BRIDGE_KEY` para a conexão de serviço. O acesso ao site continua regido pela audiência do Sites.
+
+A ponte em `bridge/` roda em um computador conectado. Ela usa o WhatsApp Web como aparelho vinculado e aceita comandos da conversa da Amabile consigo mesma. Para preparar no Windows, rode `npm ci --prefix bridge` e `pwsh -File scripts/configure-stock-bridge.ps1`. No campo protegido, informe um objeto JSON com as chaves `AMABILE_SITE_URL`, `AMABILE_WHATSAPP_NUMBER` (DDI e DDD), `STOCK_BRIDGE_KEY` e `OAI_SITES_TOKEN` (credencial de acesso de serviço do próprio site). O configurador guarda as credenciais protegidas pelo Windows na conta atual, fora do repositório.
+
+Use `pwsh -File scripts/start-stock-bridge.ps1 -Check` para verificar a ligação com o estoque. Na primeira utilização, rode `pwsh -File scripts/start-stock-bridge.ps1 -Pair` e abra `http://127.0.0.1:4175/` nesse computador. No WhatsApp Business, use **Aparelhos conectados → Conectar um aparelho**. Depois de vincular, envie `saldo brownie tradicional` na conversa **Mensagem para você**. A resposta inclui o saldo ou indica que a contagem ainda não foi feita. Para retomar uma sessão já vinculada, execute o mesmo script sem opções. O computador e a ponte precisam estar ligados para receber comandos.
 
 ## Dados e manutenção do cardápio
 
@@ -83,4 +96,4 @@ Depois acesse `http://localhost:8080`.
 - `script.js`: menu, animações e links personalizados para o WhatsApp
 - `assets/images/`: logo e fotos selecionadas dos produtos
 
-O site institucional e o cardápio são estáticos, sem dependências de pacotes. A landing e o caminho `cardapio/` podem ser servidos diretamente por GitHub Pages, Cloudflare Pages ou Netlify. O build acima gera uma distribuição independente do cardápio para a hospedagem Sites.
+A página institucional pode ser servida por um servidor estático. O estoque compartilhado requer o Worker com D1 em produção ou a prévia local descrita acima.

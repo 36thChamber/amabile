@@ -1,6 +1,6 @@
 /** Browser-only menu and shopping bag. Nothing is submitted automatically:
  * checkout opens a prefilled WhatsApp message for the visitor to review/send.
- * Persist only the bag locally; no server, payment processing or tracking.
+ * The shared inventory describes availability. The bag stays on this device.
  */
 import {WHATSAPP,categories,products,formatMoney,normalise,restoreCart,unitPrice,cartTotal,orderMessage} from './catalog.mjs';
 const $ = selector => document.querySelector(selector);
@@ -21,13 +21,62 @@ const escapeHTML=text=>String(text).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt
 let cart=[];
 try {cart=restoreCart(JSON.parse(localStorage.getItem('amabile-bag-v1')||'[]'));}catch{/* Private mode or corrupt local storage starts an empty, usable bag. */}
 let selectedCategory='todos',activeProduct=null,selectedSize=0,selectedFlavour='',quantity=1,toastTimer;
+let stockItems = [];
+let stockRequest = null;
+
+function unitsPerSelection(product, sizeIndex) {
+  return product.sizes ? Number.parseInt(product.sizes[sizeIndex].label, 10) : 1;
+}
+
+function cardAvailability(product) {
+  const entries = stockItems.filter(item => item.productId === product.id);
+  const known = entries.filter(item => Number.isSafeInteger(item.quantity));
+  if (known.length === 0) return '';
+  if (!product.flavours) {
+    return known[0].quantity > 0 ? 'Pronta entrega' : 'Consulte encomendas';
+  }
+  // Each box is for the selected flavour; different flavours cannot be pooled.
+  if (known.some(item => item.quantity >= unitsPerSelection(product, 0))) {
+    return 'Pronta entrega por sabor';
+  }
+  return known.length === product.flavours.length ? 'Consulte encomendas' : 'Consulte por sabor';
+}
+
+function updateStockLabels() {
+  document.querySelectorAll('[data-stock-label]').forEach(element => {
+    const product = products.find(item => item.id === element.dataset.stockLabel);
+    const label = cardAvailability(product);
+    element.textContent = label;
+    element.hidden = !label;
+  });
+  if ($('#product-dialog').open) updateDialog();
+}
+
+async function refreshStock() {
+  if (stockRequest) return;
+  try {
+    stockRequest = fetch('/api/stock', {cache: 'no-store'});
+    const response = await stockRequest;
+    if (!response.ok) throw new Error('Estoque indisponível');
+    const data = await response.json();
+    stockItems = Array.isArray(data.items) ? data.items : [];
+  } catch {
+    // An unavailable inventory must not turn into a zero or stale balance.
+    stockItems = [];
+  } finally {
+    stockRequest = null;
+    updateStockLabels();
+  }
+}
 function imageMarkup(p,cls='') {
   if(!p.image)return `<div class="no-photo ${cls}" aria-label="Ninho com Nutella"><span>${icon('heart')}</span><em>Ninho<br>& Nutella</em></div>`;
   return `<img class="${p.imageFit==='contain'?'photo-contained ':''}${cls}" src="../assets/images/${p.image}" alt="${escapeHTML(p.imageLabel||p.name)}" loading="lazy" width="400" height="400">`;
 }
 function card(p,featured=false){
-  return featured?`<article class="featured-card"><button class="product-image" data-product="${p.id}" aria-label="Ver ${escapeHTML(p.name)}">${imageMarkup(p)}<span class="product-tag">${p.tag}</span></button><div class="product-body"><h3 class="product-name"><button data-product="${p.id}">${p.name}</button></h3><p class="product-description">${p.unit==='unidade'?'Unidade':p.unit}</p><div class="product-bottom"><span class="price">${p.sizes?'<small>A partir de </small>':''}${formatMoney(p.price)}</span><button class="add-button" data-product="${p.id}" aria-label="Adicionar ${escapeHTML(p.name)}">${icon('plus')}</button></div></div></article>`:
-  `<article class="product-card"><div class="product-info"><h3 class="product-name"><button data-product="${p.id}">${p.name}</button></h3><p class="product-description">${p.description}</p><div class="product-bottom"><div class="price">${p.sizes?'<small>A partir de </small>':''}${formatMoney(p.price)}<small>${p.unit}</small></div><button class="add-button" data-product="${p.id}" aria-label="Adicionar ${escapeHTML(p.name)}">${icon('plus')}</button></div></div><button class="product-thumb" data-product="${p.id}" aria-label="Ver ${escapeHTML(p.name)}">${imageMarkup(p)}</button></article>`;
+  const availability = cardAvailability(p);
+  const stockLabel = `<p class="availability" data-stock-label="${p.id}" ${availability ? '' : 'hidden'}>${availability}</p>`;
+  return featured?`<article class="featured-card"><button class="product-image" data-product="${p.id}" aria-label="Ver ${escapeHTML(p.name)}">${imageMarkup(p)}<span class="product-tag">${p.tag}</span></button><div class="product-body"><h3 class="product-name"><button data-product="${p.id}">${p.name}</button></h3><p class="product-description">${p.unit==='unidade'?'Unidade':p.unit}</p>${stockLabel}<div class="product-bottom"><span class="price">${p.sizes?'<small>A partir de </small>':''}${formatMoney(p.price)}</span><button class="add-button" data-product="${p.id}" aria-label="Adicionar ${escapeHTML(p.name)}">${icon('plus')}</button></div></div></article>`:
+  `<article class="product-card"><div class="product-info"><h3 class="product-name"><button data-product="${p.id}">${p.name}</button></h3><p class="product-description">${p.description}</p>${stockLabel}<div class="product-bottom"><div class="price">${p.sizes?'<small>A partir de </small>':''}${formatMoney(p.price)}<small>${p.unit}</small></div><button class="add-button" data-product="${p.id}" aria-label="Adicionar ${escapeHTML(p.name)}">${icon('plus')}</button></div></div><button class="product-thumb" data-product="${p.id}" aria-label="Ver ${escapeHTML(p.name)}">${imageMarkup(p)}</button></article>`;
 }
 function renderMenu(){
   const query=normalise($('#menu-search').value.trim());
@@ -45,6 +94,16 @@ function updateDialog(){
   $('#dialog-price').textContent=formatMoney(price)+(activeProduct.sizes?' por caixa':' por unidade');
   $('#dialog-quantity').textContent=quantity;
   $('#dialog-total').textContent=formatMoney(price*quantity);
+  const stock = stockItems.find(item => item.productId === activeProduct.id && (item.flavour || '') === selectedFlavour);
+  const needed = quantity * unitsPerSelection(activeProduct, selectedSize);
+  let availability = 'Consulte a disponibilidade pelo WhatsApp.';
+  if (Number.isSafeInteger(stock?.quantity)) {
+    const amount = stock.quantity === 1 ? '1 unidade' : `${stock.quantity} unidades`;
+    if (stock.quantity === 0) availability = 'Sem pronta entrega. Consulte a Amabile sobre encomendas.';
+    else if (stock.quantity < needed) availability = `${amount} em estoque. Consulte a Amabile para encomendar ${needed} unidades.`;
+    else availability = `${amount} para pronta entrega.`;
+  }
+  $('#dialog-stock').textContent = availability;
   $('#quantity-minus').disabled=quantity===1;$('#quantity-plus').disabled=quantity===99;
 }
 function openProduct(id){
@@ -78,7 +137,7 @@ document.addEventListener('click',event=>{
   const category=event.target.closest('[data-category]');if(category){selectedCategory=category.dataset.category;document.querySelectorAll('[data-category]').forEach(b=>{b.classList.toggle('active',b===category);b.setAttribute('aria-pressed',String(b===category));});renderMenu();return;}
   if(event.target.closest('#clear-search')){$('#menu-search').value='';selectedCategory='todos';document.querySelectorAll('[data-category]').forEach(b=>{const selected=b.dataset.category==='todos';b.classList.toggle('active',selected);b.setAttribute('aria-pressed',String(selected));});renderMenu();return;}
   const size=event.target.closest('[data-size]');if(size){selectedSize=Number(size.dataset.size);document.querySelectorAll('[data-size]').forEach(b=>b.setAttribute('aria-pressed',String(b===size)));updateDialog();return;}
-  const flavour=event.target.closest('[data-flavour]');if(flavour){selectedFlavour=flavour.dataset.flavour;document.querySelectorAll('[data-flavour]').forEach(b=>b.setAttribute('aria-pressed',String(b===flavour)));return;}
+  const flavour=event.target.closest('[data-flavour]');if(flavour){selectedFlavour=flavour.dataset.flavour;document.querySelectorAll('[data-flavour]').forEach(b=>b.setAttribute('aria-pressed',String(b===flavour)));updateDialog();return;}
   const remove=event.target.closest('[data-remove]');if(remove){cart.splice(Number(remove.dataset.remove),1);renderCart();return;}
   const change=event.target.closest('[data-change]');if(change){const i=Number(change.dataset.change);cart[i].quantity+=Number(change.dataset.delta);if(cart[i].quantity<=0)cart.splice(i,1);renderCart();return;}
   if(event.target.closest('[data-open-cart]')){if(matchMedia('(max-width: 900px)').matches){$('.cart-panel').classList.add('mobile-open');document.body.classList.add('cart-open');$('.cart-panel').setAttribute('role','dialog');$('.cart-panel').setAttribute('aria-modal','true');$('.cart-close').focus();}else{$('.cart-panel').scrollIntoView({behavior:'smooth',block:'start'});}return;}
@@ -109,3 +168,8 @@ document.addEventListener('keydown',event=>{
 });
 matchMedia('(max-width: 900px)').addEventListener('change',event=>{if(!event.matches)closeCart();});
 renderMenu();renderCart();
+refreshStock();
+window.addEventListener('focus', refreshStock);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshStock(); });
+// Pick up production and sales recorded while a customer is browsing.
+window.setInterval(() => { if (!document.hidden) refreshStock(); }, 30000);

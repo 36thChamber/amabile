@@ -1,0 +1,9 @@
+node_modules/
+.env
+.env.*
+auth/
+sessions/
+*.log
+*.sqlite*
+*.clixml
+

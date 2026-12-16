@@ -1,40 +1,63 @@
-/** Local preview for the generated menu, with no dependencies or outside access.
- * Resolve both URL traversal and filesystem links before serving anything from dist.
+/** Exercise the hosted Worker locally with an isolated in-memory SQLite database.
+ * The synthetic admin identity applies only to loopback requests on this port.
  */
 import http from 'node:http';
-import path from 'node:path';
-import { createReadStream } from 'node:fs';
-import { realpath, stat } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
+import { DatabaseSync } from 'node:sqlite';
+import { readdir, readFile } from 'node:fs/promises';
+import worker from '../dist/server/index.js';
 
-const root = await realpath(fileURLToPath(new URL('../dist/', import.meta.url)));
-const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp' };
-const inside = filename => filename === root || filename.startsWith(root + path.sep);
-const server = http.createServer(async (request, response) => {
-  if (!['GET', 'HEAD'].includes(request.method)) {
-    response.writeHead(405, { Allow: 'GET, HEAD' }); response.end(); return;
-  }
-  try {
-    const pathname = decodeURIComponent(new URL(request.url, 'http://127.0.0.1').pathname);
-    if (pathname.includes('\0') || pathname.split(/[\\/]/).some(part => part.startsWith('.'))) {
-      response.writeHead(403); response.end('Acesso negado.'); return;
+const sql = new DatabaseSync(':memory:');
+const migrations = new URL('../drizzle/', import.meta.url);
+for (const name of (await readdir(migrations)).filter(name => name.endsWith('.sql')).sort()) {
+  sql.exec(await readFile(new URL(name, migrations), 'utf8'));
+}
+
+function prepare(statement, args = []) {
+  const compiled = sql.prepare(statement);
+  return {
+    bind(...values) { return prepare(statement, values); },
+    first() { return compiled.get(...args); },
+    all() { return {results:compiled.all(...args)}; }
+  };
+}
+const DB = {
+  prepare,
+  batch(statements) {
+    sql.exec('BEGIN');
+    try {
+      const results = statements.map(statement => statement.all());
+      sql.exec('COMMIT');
+      return results;
+    } catch (error) {
+      sql.exec('ROLLBACK');
+      throw error;
     }
-    let filename = path.resolve(root, '.' + pathname);
-    if (!inside(filename)) { response.writeHead(403); response.end('Acesso negado.'); return; }
-    if ((await stat(filename)).isDirectory()) filename = path.join(filename, 'index.html');
-    filename = await realpath(filename);
-    if (!inside(filename)) { response.writeHead(403); response.end('Acesso negado.'); return; }
-    const info = await stat(filename);
-    if (!info.isFile()) { response.writeHead(404); response.end(); return; }
-    response.writeHead(200, { 'Content-Type': mime[path.extname(filename).toLowerCase()] || 'application/octet-stream', 'Content-Length': info.size, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
-    if (request.method === 'HEAD') { response.end(); return; }
-    const stream = createReadStream(filename);
-    stream.on('error', () => response.destroy());
-    stream.pipe(response);
-  } catch (error) {
-    response.writeHead(error instanceof URIError ? 400 : 404);
-    response.end('Arquivo não encontrado.');
   }
-});
-server.on('error', error => { console.error(`Não foi possível iniciar a prévia: ${error.message}`); process.exitCode = 1; });
-server.listen(4173, '127.0.0.1', () => console.log('Local: http://127.0.0.1:4173'));
+};
+
+const origin = 'http://127.0.0.1:4173';
+http.createServer(async (req, res) => {
+  try {
+    if (req.headers.host !== '127.0.0.1:4173') { res.writeHead(403).end(); return; }
+    const url = new URL(req.url, origin);
+    if (url.origin !== origin) { res.writeHead(403).end(); return; }
+    const headers = new Headers();
+    for (const field of ['content-type', 'origin', 'content-length']) {
+      if (req.headers[field]) headers.set(field, req.headers[field]);
+    }
+    headers.set('oai-authenticated-user-id', 'preview');
+    const parts = [];
+    let size = 0;
+    for await (const bytes of req) {
+      size += bytes.length;
+      if (size > 4096) { res.writeHead(413).end(); return; }
+      parts.push(bytes);
+    }
+    const request = new Request(url, {method:req.method, headers, body:parts.length ? Buffer.concat(parts) : undefined});
+    const response = await worker.fetch(request, {DB, STOCK_ADMIN_ID:'preview'});
+    res.writeHead(response.status, Object.fromEntries(response.headers));
+    res.end(Buffer.from(await response.arrayBuffer()));
+  } catch {
+    res.writeHead(500).end('Erro na prévia local.');
+  }
+}).listen(4173, '127.0.0.1', () => console.log('Local: ' + origin));

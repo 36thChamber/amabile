@@ -1,0 +1,16 @@
+{
+  "name": "amabile-cardapio",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node scripts/build-menu.mjs",
+    "start": "node scripts/serve-menu.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

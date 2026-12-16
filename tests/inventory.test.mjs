@@ -1,0 +1,114 @@
+/** Exercise Worker entry points against the real migration and SQLite SQL.
+ * Node's in-memory database models D1's transactional batch semantics.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import {handleInventory} from '../server/inventory.mjs';
+
+const migration = readFileSync(new URL('../drizzle/0000_stock_movements.sql', import.meta.url), 'utf8');
+const origin = 'https://example.test';
+const admin = {'oai-authenticated-user-id':'test-owner'};
+const bridge = {authorization:'Bearer test-bridge'};
+
+function database(t) {
+  const sqlite = new DatabaseSync(':memory:');
+  sqlite.exec(migration);
+  t.after(() => sqlite.close());
+
+  function prepared(sql, bindings = []) {
+    const statement = sqlite.prepare(sql);
+    return {
+      bind: (...values) => prepared(sql, values),
+      first: () => statement.get(...bindings) ?? null,
+      all: () => ({results:statement.all(...bindings)})
+    };
+  }
+  return {
+    prepare:prepared,
+    batch(statements) {
+      sqlite.exec('BEGIN');
+      try {
+        const replies = statements.map(statement => statement.all());
+        sqlite.exec('COMMIT');
+        return replies;
+      } catch (error) {
+        sqlite.exec('ROLLBACK');
+        throw error;
+      }
+    }
+  };
+}
+
+function fixture(t) {
+  const env = {DB:database(t), STOCK_ADMIN_ID:'test-owner', STOCK_ADMIN_EMAIL:'owner@example.test', STOCK_BRIDGE_KEY:'test-bridge'};
+  const request = (path, init) => handleInventory(new Request(origin + path, init), env);
+  async function run(command, id = crypto.randomUUID(), auth = admin, extra = {}) {
+    const response = await request('/api/stock/command', {
+      method:'POST',
+      headers:{'content-type':'application/json', ...auth, ...extra},
+      body:JSON.stringify({id, command})
+    });
+    return {status:response.status, ...await response.json()};
+  }
+  return {request, run};
+}
+
+test('counts begin unknown, are independent per flavour and come from one ledger for both box sizes', async t => {
+  const {request,run} = fixture(t);
+  const first = await (await request('/api/stock')).json();
+  assert.equal(first.items.length, 27);
+  assert.ok(first.items.every(item => item.quantity === null));
+  const chocolate = first.items.find(item => item.flavour === 'Brigadeiro (negrinho)');
+  const pistachio = first.items.find(item => item.flavour === 'Pistache');
+  assert.equal((await run('saldo ' + chocolate.sku)).quantity, null);
+  assert.equal((await run('produzi ' + chocolate.sku + ' 25')).status, 409);
+  assert.equal((await run('estoque negrinho 60')).quantity, 60);
+  assert.equal((await run('vendi ' + chocolate.sku + ' 50')).quantity, 10);
+  assert.equal((await run('saldo ' + pistachio.sku)).quantity, null);
+  assert.equal((await run('estoque brownie tradicional 0')).quantity, 0);
+  assert.equal((await run('produzi mais 10 brownies tradicionais')).quantity, 10);
+  const end = await (await request('/api/stock')).json();
+  assert.equal(end.items.find(item => item.sku === chocolate.sku).quantity, 10);
+});
+
+test('duplicate messages preserve their original outcome, even after later movements', async t => {
+  const {run,request} = fixture(t);
+  await run('estoque brownie tradicional 10', 'opening');
+  await run('vendi brownie tradicional 3', 'sale-1', bridge);
+  const missing = await run('vendi brownie tradicional 9', 'sale-2', bridge);
+  assert.equal(missing.status, 409);
+  await run('produzi brownie tradicional 10', 'more');
+  const replay = await run('vendi brownie tradicional 3', 'sale-1', bridge);
+  assert.equal(replay.quantity, 7);
+  assert.deepEqual(await run('vendi brownie tradicional 9', 'sale-2', bridge), missing);
+  assert.equal((await run('vendi brownie tradicional 2', 'sale-1', bridge)).status, 409);
+  assert.equal((await run('saldo brownie tradicional')).quantity, 17);
+  const {movements} = await (await request('/api/stock/history', {headers:admin})).json();
+  assert.deepEqual(movements.map(row => row.delta), [10,-3,null]);
+});
+
+test('only a trusted owner or bridge can write and cross-origin browser writes are refused', async t => {
+  const {run,request} = fixture(t);
+  assert.equal((await run('estoque brownie tradicional 10', '1', {})).status, 403);
+  assert.equal((await run('estoque brownie tradicional 10', '1', admin, {origin:'https://other.example'})).status, 403);
+  assert.equal((await run('estoque brownie tradicional 10', '1', admin, {'content-type':'text/plain'})).status, 415);
+  assert.equal((await run('estoque brownie tradicional 10', '1', {}, {'oai-authenticated-user-email':'OWNER@EXAMPLE.TEST', origin})).status, 200);
+  assert.equal((await request('/api/stock/history', {headers:bridge})).status, 403);
+  assert.equal((await request('/api/stock/history')).status, 401);
+  assert.equal((await request('/api/stock/history', {headers:{'oai-authenticated-user-id':'somebody-else'}})).status, 403);
+});
+
+test('unknown or ambiguous products and invalid counts never change any balance', async t => {
+  const {run,request} = fixture(t);
+  for (const cmd of [
+    'estoque pistache 10', 'estoque brownie tradicional 2,5', 'estoque brownie tradicional -3',
+    'vendi brownie tradicional 0', 'estoque brownie tradicional - 3', 'estoque brownie tradicional 9e8', 'estoque bolo 5',
+    'estoque brownie tradicional 9007199254740992', 'estoque brownie tradicional 4\nvendi brownie tradicional 2'
+  ]) {
+    assert.equal((await run(cmd)).status, 400, cmd);
+  }
+  assert.equal((await run('estoque brownie tradicional 5', '')).status, 400);
+  assert.ok((await (await request('/api/stock')).json()).items.every(item => item.quantity === null));
+});

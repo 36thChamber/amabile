@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#a91c24">
+  <title>Estoque · Amabile</title>
+  <link rel="icon" href="/assets/images/logo-amabile.jpg">
+  <link rel="stylesheet" href="./admin.css">
+  <script type="module" src="./admin.js"></script>
+</head>
+<body>
+  <header><nav><a class="brand" href="/"><img src="/assets/images/logo-amabile.jpg" width="46" height="46" alt="">Amabile</a><a href="/">Ver cardápio</a></nav></header>
+  <main>
+    <div class="heading"><div><h1>Estoque</h1><p>Doces prontos por produto e sabor.</p></div><button type="button" id="reload" hidden>Atualizar saldos</button></div>
+    <p id="loading" role="status">Consultando estoque…</p>
+    <div id="access" hidden><p id="access-message" role="status"></p><a id="login" href="/signin-with-chatgpt?return_to=%2Festoque%2F" target="_top" hidden>Entrar com ChatGPT</a></div>
+    <noscript>Ative o JavaScript para consultar e registrar quantidades.</noscript>
+    <div id="workspace" hidden>
+      <div class="columns">
+        <section class="panel" aria-labelledby="change-title">
+          <h2 id="change-title">Registrar movimento</h2>
+          <form id="stock-form">
+            <label for="item">Produto e sabor</label><select id="item" required></select>
+            <div class="balance"><span>Saldo atual</span> <strong id="balance"></strong></div>
+            <label for="operation">Movimento</label>
+            <select id="operation"><option value="estoque">Definir saldo</option><option value="produzi">Registrar produção</option><option value="vendi">Registrar venda</option></select>
+            <label for="quantity" id="quantity-label">Novo saldo em unidades</label>
+            <input id="quantity" type="number" inputmode="numeric" required min="0" step="1" autocomplete="off">
+            <button type="submit" id="save">Salvar movimento</button>
+          </form>
+          <p id="feedback" role="status" aria-live="polite"></p>
+          <details><summary>Comandos para o WhatsApp</summary><p>Na conversa com você mesma, use estes formatos quando a integração estiver conectada.</p><ul><li><code>estoque brownie tradicional 20</code> define o saldo.</li><li><code>produzi brownie tradicional 5</code> soma 5 unidades.</li><li><code>vendi brownie tradicional 2</code> desconta 2 unidades.</li><li><code>saldo brownie tradicional</code> consulta o saldo.</li></ul></details>
+        </section>
+        <section class="panel" aria-labelledby="balances-title">
+          <h2 id="balances-title">Saldos por sabor</h2>
+          <label for="search" class="sr-only">Buscar produto ou sabor</label><input id="search" type="search" placeholder="Buscar produto ou sabor">
+          <ul id="balances" class="rows stock-list"></ul>
+          <p id="no-matches" hidden>Nenhum doce encontrado.</p>
+        </section>
+      </div>
+      <section class="panel history" aria-labelledby="history-title"><h2 id="history-title">Últimos movimentos</h2><ul id="movements" class="rows"></ul><p id="empty-history" hidden>O histórico começa com o primeiro movimento.</p></section>
+    </div>
+  </main>
+</body>
+</html>
